@@ -202,10 +202,10 @@ async function api(req, res, url) {
 }
 
 function serveMedia(req, res, url) {
-  // /media/<category>/<path...>, and /media/sounds/<file> (speaker sounds)
+  // /media/<category>/<path...>, /media/sounds/<file> (speaker sounds) and /media/formats/<file> (Settings' format test)
   const rest = url.pathname.slice('/media/'.length);
   const category = rest.split('/')[0];
-  if (!library.CATEGORIES.includes(category) && category !== library.SOUND_DIR) return sendError(req, res, 404, 'not found');
+  if (!library.CATEGORIES.includes(category) && category !== library.SOUND_DIR && category !== 'formats') return sendError(req, res, 404, 'not found');
   if (bucket.isRemote(category)) {
     // Only objects the last listing saw get a signed link, so this can't be used to sign arbitrary keys
     let key;

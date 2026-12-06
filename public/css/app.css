@@ -412,6 +412,17 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
 .range { accent-color: var(--accent); width: 12rem; }
 .codec-table { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; font-size: 0.9rem; }
 .codec-table .k { color: var(--muted); }
+/* Settings > Format test */
+.settings .panel.wide { grid-column: 1 / -1; }
+.fmt-list { display: grid; grid-template-columns: minmax(8rem, auto) auto 1fr auto; gap: 0.45rem 0.9rem; align-items: center; font-size: 0.9rem; margin-top: 0.6rem; }
+.fmt-cells { display: flex; gap: 4px; }
+.fmt-cell { width: 2.4rem; padding: 0.2rem 0; text-align: center; font: 600 0.68rem var(--mono); border-radius: 6px; background: rgba(255, 255, 255, 0.06); color: var(--dim); }
+.fmt-cell.x { opacity: 0.4; }
+.fmt-cell.heard { color: var(--text); box-shadow: inset 0 0 0 1px rgba(245, 184, 74, 0.6); }
+.fmt-status { font-size: 0.82rem; }
+.fmt-status.ok { color: var(--ok); }
+.fmt-status.warn { color: var(--warn); }
+.fmt-status.bad { color: var(--bad); }
 .speaker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: 0.6rem; }
 .speaker-grid .btn { justify-content: center; border-radius: 12px; min-width: 0; white-space: normal; text-align: center; }
 .sync-flash { width: 5rem; height: 5rem; border-radius: 50%; background: #222; transition: background 0.03s; flex: none; }

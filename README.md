@@ -92,10 +92,13 @@ media/
   music/    any common audio format, one folder per album works best; cover.jpg/folder.jpg or embedded art.
             A video with the same name as a song ("My Girls.opus" + "My Girls.webm") is its music video
   trailers/ Dolby/DTS/THX trailers (video), one folder per brand (trailers/Dolby/Spheres.mp4). Optional poster:
-            same name .jpg
+            same name .jpg. Older SD ones go in a Classics folder inside their brand's
+            (trailers/Dolby/Classics/Canyon.mp4): they show only with "Classics (SD)" ticked
   sounds/   optional speaker clicks for the 3D room, in place of the synthesized ones: one per speaker (FL.flac,
             FR.flac, FC.flac, SL.flac, SR.flac, LFE.flac) or mains.flac for any without its own. Any level: the
             app sets it. Settings → Speaker sounds → Original plays the synthesized ones
+  formats/  optional channel-ID clips for Settings → Format test, by the names in
+            public/js/screens/formattest.js (FLAC 2.0 … 7.1, PCM, AAC, Dolby Digital (Plus), DTS, TrueHD)
 ```
 
 New files show up automatically (the library rescans every couple of minutes, or *Settings → Rescan*).

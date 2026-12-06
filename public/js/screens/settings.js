@@ -5,6 +5,7 @@ import { ctx } from '../core/context.js';
 import { settings, setSetting } from '../core/settings.js';
 import { focusFirst } from '../core/nav.js';
 import { capabilityTable } from '../core/compat.js';
+import { formatTestPanel } from './formattest.js';
 import { ROLE_LABEL } from '../audio/engine.js';
 
 function seg(key, options, onChange) {
@@ -156,11 +157,13 @@ export function settingsScreen(root, arg, query) {
     h('div', { class: 'help' }, 'Browsers decode audio themselves and send multichannel PCM to the receiver; they can’t pass Dolby TrueHD/Atmos or DTS-HD through. prepare_media.py converts those tracks to lossless FLAC with the same channels.'),
   );
 
+  const formats = formatTestPanel(app);
+
   const el = h('div', { class: 'screen scrim' },
     h('div', { class: 'topbar' },
       h('button', { class: 'btn btn-icon', onclick: () => app.router.back(), 'aria-label': 'Back', 'data-autofocus': true }, icon('back')),
       h('h1', {}, 'Settings'), h('div', { class: 'spacer' })),
-    h('div', { class: 'scroll' }, h('div', { class: 'settings' }, audioPanel, syncPanel, visualPanel, playbackPanel, libPanel, capsPanel)));
+    h('div', { class: 'scroll' }, h('div', { class: 'settings' }, audioPanel, syncPanel, visualPanel, playbackPanel, libPanel, capsPanel, formats.panel)));
   root.appendChild(el);
   focusFirst(el);
   // from the home screen's output chip: straight to speaker setup
@@ -169,7 +172,7 @@ export function settingsScreen(root, arg, query) {
     audioPanel.scrollIntoView({ block: 'start' });
     if (first) first.focus({ preventScroll: true });
   }
-  return { unmount() { if (sync) sync.stop(); } };
+  return { unmount() { if (sync) sync.stop(); formats.stop(); } };
 }
 
 export { ROLE_LABEL };
