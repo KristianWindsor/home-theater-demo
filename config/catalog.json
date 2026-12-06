@@ -82,6 +82,46 @@
     "THX/Genesis.mp4": {
       "title": "THX — Genesis",
       "description": "Water, a neon city at night and a futuristic lab, ending with the Deep Note."
+    },
+    "THX/Classics/Broadway.mp4": {
+      "title": "THX — Broadway",
+      "description": "The original 1983 Deep Note: the logo in a blue frame, \"The Audience is Listening\"."
+    },
+    "THX/Classics/Tex.mp4": {
+      "title": "THX — Tex",
+      "description": "Tex, the little robot behind the logo. On a hundred DVDs and VHS tapes."
+    },
+    "THX/Classics/Tex 2 Moo Can.mp4": {
+      "title": "THX — Tex 2: Moo Can",
+      "description": "Tex is back, with a moo can."
+    },
+    "THX/Classics/The Simpsons.mp4": {
+      "title": "THX — The Simpsons",
+      "description": "The Simpsons go to the movies, and the Deep Note fills the theater."
+    },
+    "THX/Classics/Jungle Sounds.mp4": {
+      "title": "THX — Jungle Sounds",
+      "description": "Three minutes of rain forest with no picture to speak of: THX's Surround EX demo, all around you."
+    },
+    "DTS/Classics/The Digital Experience.mp4": {
+      "title": "DTS — The Digital Experience",
+      "description": "The 1990s disc-spinning DTS logo, from when DTS soundtracks came on CD-ROM next to the film."
+    },
+    "Dolby/Classics/Canyon.mp4": {
+      "title": "Dolby Digital — Canyon",
+      "description": "A flight down a canyon to the logo carved in the rock."
+    },
+    "Dolby/Classics/Egypt.mp4": {
+      "title": "Dolby Digital — Egypt",
+      "description": "Through an Egyptian temple, the logo waiting at the end."
+    },
+    "Dolby/Classics/Train.mp4": {
+      "title": "Dolby Digital — Train",
+      "description": "A train out of the fog, to the logo. The hardest-hitting of the classics on the sub."
+    },
+    "Dolby/Classics/City.mp4": {
+      "title": "Dolby Digital — City",
+      "description": "A neon tunnel and a gold logo that flies at you."
     }
   },
   "music": {}
