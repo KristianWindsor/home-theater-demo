@@ -367,8 +367,8 @@ class App {
   /** Something in the room was clicked (or chosen with the keyboard). */
   async activate(id) {
     if (id === 'tv') {
-      // the TV is the way in: it plays the showcase (which opens in the room, so the view stays on the room)
-      this.playShowcase();
+      // a closer look at the TV, and back (the showcase is the gold button on the home screen)
+      this.room.goTo(this.room.preset === 'tv' ? 'overview' : 'tv', 1.1);
       return;
     }
     if (id === 'couch') {

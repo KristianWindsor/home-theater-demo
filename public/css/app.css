@@ -97,6 +97,13 @@ a { color: var(--accent-2); }
 .dock-item svg { width: 1.4rem; height: 1.4rem; opacity: 0.85; flex: none; }
 .dock-item span { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8rem; }
 .dock-item:hover, .dock-item:focus-visible { background: rgba(28, 33, 46, 0.8); transform: translateY(-3px); }
+/* the showcase: the main action, in gold, set apart from the pages by a thin line */
+.dock-showcase { background: var(--accent); border-color: transparent; color: #1a1205; }
+.dock-showcase:hover, .dock-showcase:focus-visible { background: #ffc965; }
+.dock-showcase svg { opacity: 1; }
+.dock-showcase span { font-weight: 600; }
+.dock-showcase small { font-size: 0.78rem; opacity: 0.7; font-weight: 500; }
+.dock-divider { width: 1px; align-self: stretch; margin: 0.35rem 0.6rem; background: rgba(255, 255, 255, 0.22); }
 /* top right: what the speakers are getting (to speaker setup) and Settings */
 .home-corner { position: absolute; top: 1.7rem; right: 2.6rem; display: flex; gap: 0.6rem; align-items: center; }
 .out-chip { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.5em 1em; border-radius: 999px; border: 1px solid var(--line);
@@ -440,10 +447,18 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
 .toast.warn { border-color: rgba(242, 178, 76, 0.5); }
 .toast.bad { border-color: rgba(255, 107, 107, 0.5); }
 
+/* too narrow for one row (it needs about 1220px): the showcase gets its own row, centered above the pages; the
+   divider becomes the line break */
+@media (max-width: 1240px) {
+  .dock { flex-wrap: wrap; row-gap: 0.35rem; }
+  .dock-divider { flex-basis: 100%; height: 0; margin: 0; background: none; }
+}
 @media (max-width: 800px) {
   html { font-size: 14px; }
   .dock { gap: 0.6rem; flex-wrap: wrap; }
   .dock-item { width: 6.6rem; height: 5.6rem; }
+  .dock-showcase { width: 100%; height: auto; flex: 1 1 100%; }
+  .dock-divider { display: none; }
   .album { grid-template-columns: 6rem 1fr; }
   .edit-row { grid-template-columns: 1fr 1fr; }
   .hero-title { font-size: 2rem; }
@@ -466,14 +481,16 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
   .home .brand .room-name { font-size: 0.62rem; letter-spacing: 0.16em; }
   .out-chip { padding: 0.6em; }
   .out-chip span { display: none; } /* just the icon (its label says what it is) */
-  .room-hint { top: auto; left: 0; right: 0; bottom: calc(6.8rem + env(safe-area-inset-bottom)); text-align: center; font-size: 0.75rem; }
+  .room-hint { top: auto; left: 0; right: 0; bottom: calc(11rem + env(safe-area-inset-bottom)); text-align: center; font-size: 0.75rem; }
   .demo-banner, .xp-pill { top: 4.3rem; left: 1rem; right: 1rem; transform: none; justify-content: space-between; gap: 0.6rem;
     padding: 0.45rem 0.45rem 0.45rem 1rem; }
   .demo-banner .status { min-width: 0; flex: 1; }
-  .dock { gap: 0.5rem; padding: 0 0.8rem calc(1.1rem + env(safe-area-inset-bottom)); flex-wrap: nowrap; }
+  .dock { gap: 0.5rem; padding: 0 0.8rem calc(1.1rem + env(safe-area-inset-bottom)); flex-wrap: wrap; }
   .dock-item { flex: 1; flex-direction: column; padding: 0.6rem 0.3rem; border-radius: 14px; gap: 0.35rem; white-space: normal; text-align: center; }
   .dock-item svg { width: 1.4rem; height: 1.4rem; }
   .dock-item span { font-size: 0.6rem; letter-spacing: 0.1em; line-height: 1.25; }
+  .dock-showcase { flex: 1 1 100%; flex-direction: row; padding: 0.75rem 1rem; gap: 0.6rem; }
+  .dock-showcase span { font-size: 0.72rem; }
   .home-corner { top: 1rem; right: 1rem; gap: 0.4rem; }
   .show-grid { gap: 0.9rem; }
   .sc-lead { flex-direction: column; }

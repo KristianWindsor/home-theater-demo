@@ -3,10 +3,11 @@
 *A Windsor home theater showcase.* It runs in a browser on the machine connected to the TV/receiver:
 
 - **3D home screen**: a model of the room (couch, four towers, center, the subwoofer, the TV, the Hue
-  lights). Click the TV to **play the showcase**. Click a speaker and a sound
-  plays from **only that speaker**; click the sub for a sub drop; click the couch to sit down. Speakers move and
-  lights glow with the actual output levels. The rest is a smaller row below (Sound Check first), Settings is the
-  gear in the corner, beside a chip that says what the speakers are getting (and leads to speaker setup).
+  lights). **Play the showcase** is the gold button that leads the row at the bottom; click the TV for a closer
+  look. Click a speaker and a sound plays from **only that speaker**; click the sub for a sub drop; click the couch
+  to sit down. Speakers move and lights glow with the actual output levels. The pages follow the showcase in that
+  row, past a thin line (Sound Check first), Settings is the gear in the corner, beside a chip that says what the
+  speakers are getting (and leads to speaker setup).
 - **The showcase**: a few minutes of everything, in order (`config/showcase.json`): a sound check in the room,
   a cinema trailer, a stretch of a film, a song in the visualizer, then a closing card. See
   [The showcase](#the-showcase).

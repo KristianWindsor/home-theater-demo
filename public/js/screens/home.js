@@ -1,6 +1,6 @@
-// Home: the 3D theater. Click the TV to play the showcase, speakers to hear them alone, the couch to sit. The
-// pages are a row below (Sound Check first); Settings is the gear in the corner, beside what
-// the speakers are getting. Room shows play here, with their transport in a pill at the top and their speaker
+// Home: the 3D theater. Click speakers to hear them alone, the couch to sit, the TV for a closer look. The row at the
+// bottom leads with the showcase (a gold button, set apart by a line), then the pages (Sound Check first);
+// Settings is the gear in the corner, beside what the speakers are getting. Room shows play here, with their transport in a pill at the top and their speaker
 // callouts over the speakers; the music's transport is the Now Playing bar (core/nowplaying.js).
 import { h, icon, TOUCH_ONLY } from '../core/dom.js';
 import { ctx } from '../core/context.js';
@@ -19,9 +19,16 @@ export function home(root) {
   const go = (path) => () => app.router.go(path);
   const dockItem = (path, ic, label, auto) => h('button', { class: 'dock-item', onclick: go(path), 'data-autofocus': auto || null, 'data-key': `dock:${path}` },
     icon(ic), h('span', {}, label));
-  // the sound check comes first: it's what you do first
+  // the showcase leads, set apart from the pages; of the pages, the sound check comes first: it's what you do first
+  const prog = showcaseProgram(app);
+  const showcaseBtn = prog.steps.length
+    ? h('button', { class: 'dock-item dock-showcase', onclick: () => app.playShowcase(), 'data-autofocus': true, 'data-key': 'dock:showcase',
+      'aria-label': `${prog.title}, about ${aboutLength(prog.length)}` },
+    icon('play'), h('span', {}, prog.title), h('small', {}, aboutLength(prog.length)))
+    : null;
   const dock = h('nav', { class: 'dock', 'aria-label': 'Explore' },
-    dockItem('/soundcheck', 'volume', 'Sound Check', true),
+    showcaseBtn, showcaseBtn ? h('span', { class: 'dock-divider', 'aria-hidden': 'true' }) : null,
+    dockItem('/soundcheck', 'volume', 'Sound Check', !showcaseBtn),
     dockItem('/trailers', 'ticket', 'Cinema Demos'),
     dockItem('/movies', 'film', 'Movie Scenes'),
     dockItem('/music', 'music', 'Music'),
@@ -47,8 +54,8 @@ export function home(root) {
       h('div', { class: 'room-name' }, 'A Windsor home theater showcase')),
     corner,
     h('div', { class: 'room-hint' }, TOUCH_ONLY
-      ? ['Tap the TV to play the showcase', h('br'), 'Tap a speaker to hear it alone · the couch to sit']
-      : ['Click the TV to play the showcase', h('br'), 'Click a speaker to hear it alone · the couch to sit', h('br'), 'Drag to look around']),
+      ? ['Tap a speaker to hear it alone · the couch to sit']
+      : ['Click a speaker to hear it alone · the couch to sit', h('br'), 'Drag to look around']),
     tag, calloutLayer, banner, dock, xpPill,
   );
   root.appendChild(el);
@@ -173,11 +180,7 @@ export function home(root) {
   const labelFor = (p) => {
     const sp = app.room.speakers[p.id];
     if (sp) return [sp.label, sp.detail || sp.role];
-    if (p.id === 'tv') {
-      if (app.showcase.active) return null; // it's playing already
-      const prog = showcaseProgram(app);
-      return [p.label || 'TV', `${prog.title} · ${aboutLength(prog.length)}`];
-    }
+    if (p.id === 'tv') return [p.label || 'TV', app.room.preset === 'tv' ? 'Step back' : 'Look closer'];
     if (p.id === 'couch') return ['Couch', app.room.preset === 'couch' ? 'Stand up' : 'Sit down'];
     return [p.label || p.id, ''];
   };
@@ -188,10 +191,6 @@ export function home(root) {
       tagText = text;
       tagUntil = Infinity;
     } else if (tagUntil === Infinity) tagUntil = performance.now() + 300;
-  }));
-  // clicking the TV starts the showcase with the pointer still on it: its label goes then
-  unsubs.push(app.on('showcase', (on) => {
-    if (on && tagFor === 'tv') tagUntil = 0;
   }));
   unsubs.push(app.on('egg', (e) => {
     tagFor = e.id;
