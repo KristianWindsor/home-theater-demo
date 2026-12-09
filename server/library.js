@@ -223,6 +223,15 @@ async function scan() {
           tags: meta.tags || [],
         };
         if (remote) item.remote = true; // streamed from the bucket (see server/bucket.js)
+        if (category === 'movies' && meta.film) {
+          // a clip: a scene cut out of a film as its own file. The app shows it among that film's scenes, at "at"
+          // (where it starts in the film), whether or not the film itself is in the library.
+          const filmMeta = catalogEntry(catalog, 'movies', meta.film) || {};
+          item.film = { key: path.basename(meta.film), title: filmMeta.title || prettyTitle(meta.film),
+            year: filmMeta.year || yearFrom(meta.film) || null };
+          item.at = parseTime(meta.at);
+          item.star = !!meta.star;
+        }
         if (isVideo) {
           const editScenes = edits[key];
           item.scenes = normScenes(editScenes || meta.scenes || [], info.duration);

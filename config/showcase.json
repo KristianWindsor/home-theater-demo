@@ -4,7 +4,8 @@
   "steps": [
     { "show": "room-wakes-up", "to": 54, "title": "Sound check", "line": "Awakening · a marble on every speaker, named as it comes in" },
     { "trailer": "Dolby/Amaze.mp4", "title": "Dolby Atmos: Amaze", "line": "The trailer before the film" },
-    { "movie": "Star Wars Episode I - The Phantom Menace (1999).mp4", "start": "0:58:56", "end": "1:01:50", "title": "Star Wars: Episode I", "line": "The Boonta Eve podrace" },
+    { "movie": "Star Wars Episode I - Boonta Eve Podrace (1999).mp4", "start": 0, "end": "2:52.55", "title": "Star Wars: Episode I", "line": "The Boonta Eve podrace",
+      "or": [{ "movie": "Star Wars Episode I - The Phantom Menace (1999).mp4", "start": "0:58:57.45", "end": "1:01:50", "title": "Star Wars: Episode I", "line": "The Boonta Eve podrace" }] },
     { "song": "Mannheim_Steamroller_-_A_Fresh_Aire_Christmas_-_10_-_Carol_Of_The_Bells.flac", "start": 0, "end": 52.07, "title": "Carol of the Bells", "line": "Mannheim Steamroller · choreographed by the visualizer" }
   ],
   "finale": { "title": "KW5.1", "line": "A Windsor home theater showcase", "thanks": "Thanks for watching" }

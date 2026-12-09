@@ -155,6 +155,11 @@ Scenes live in `config/catalog.json`, keyed by file name:
   highlight (and shows its length), the player has **Full sequence** to carry on into the whole scene, and
   *Play all* plays the highlights. The shipped highlights were picked from the soundtrack (where the subwoofer,
   the surrounds and the loudness are busiest), with their ends on cuts and outside lines of dialogue.
+- A scene can also be its own file, a **clip** cut out of the film, so the whole film needn't be hosted. Its
+  entry names the film and where in it the clip starts:
+  `"Star Wars Episode I - Duel of the Fates (1999).mp4": { "film": "Star Wars Episode I - The Phantom Menace (1999).mp4", "at": "1:50:25.62", "title": "Duel of the Fates", "star": true }`.
+  Clips show up among their film's scenes, in film order (on the shelf, the movie page, *Play all* and N/P),
+  whether or not the film itself is in the library.
 - MKV chapters are listed too, so you can jump around before you've curated anything.
 
 The shipped catalog has a frame-checked scene list for The Dark Knight, keyed `The Dark Knight (2008).mp4`:

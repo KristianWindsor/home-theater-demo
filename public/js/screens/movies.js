@@ -1,9 +1,11 @@
-// Movie Scenes (one row of scenes per film), movie detail (scenes, chapters, compatibility) and the scene editor.
+// Movie Scenes (one row of scenes per film, clips included), movie detail (scenes, chapters, compatibility) and the
+// scene editor.
 import { h, icon, fmtTime, fmtTimePrecise, parseTime, fmtBytes, toast } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { ctx } from '../core/context.js';
 import { focusFirst } from '../core/nav.js';
 import { checkVideo, prettyCodec, channelsLabel, defaultAudio } from '../core/compat.js';
+import { films, filmOf } from '../core/films.js';
 
 export function resLabel(v) {
   if (!v) return '';
@@ -54,7 +56,7 @@ function sceneThumbTime(s) {
  * One scene as a tile: click to play it. A long scene with a highlight (a short demo cut) plays that, and the tile
  * says how long it is; the full sequence is a button away in the player.
  */
-function sceneTile(item, s, i, { autofocus = false } = {}) {
+function sceneTile(item, s, i, { autofocus = false, href = null } = {}) {
   const app = ctx.app;
   const has = s.start !== null;
   const long = item.duration >= 3600;
@@ -65,7 +67,7 @@ function sceneTile(item, s, i, { autofocus = false } = {}) {
     class: 'card scene',
     'data-autofocus': autofocus || null,
     'data-key': `scene:${item.id}:${i}`,
-    onclick: () => (has ? app.router.go(`/play/${item.id}?scene=${i}`) : toast('This scene has no start time yet. Set one in Edit scenes or with B in the player.', 'warn')),
+    onclick: () => (has ? app.router.go(href || `/play/${item.id}?scene=${i}`) : toast('This scene has no start time yet. Set one in Edit scenes or with B in the player.', 'warn')),
   },
   h('div', { class: 'thumb' },
     has ? h('img', { src: api.thumb(item.id, sceneThumbTime(hl || s), 640), alt: '', loading: 'lazy' }) : null,
@@ -78,15 +80,26 @@ function sceneTile(item, s, i, { autofocus = false } = {}) {
     (hl && hl.note) || s.note ? h('div', { class: 'note' }, (hl && hl.note) || s.note) : null));
 }
 
+/** One of a film's parts (see core/films.js) as a tile: a scene of the film, or a clip, which plays its whole file. */
+function partTile(p, opts = {}) {
+  if (!p.clip) return sceneTile(p.item, p.scene, p.i, opts);
+  const c = p.item;
+  return sceneTile(c, { title: c.title, start: 0, end: c.duration, note: c.description, star: c.star }, 0,
+    { ...opts, href: `/play/${c.id}?t=0` });
+}
+
+const sceneCount = (n) => (n ? `${n} scene${n === 1 ? '' : 's'}` : null);
+
 /**
- * One film on the Movies page: its title and Play/Details, then all its scenes in film order as one row
- * (starred ones are the highlights). A film without scenes shows its own card instead.
+ * One film on the Movies page: its title and Play/Details, then all its scenes and clips in film order as one row
+ * (starred ones are the highlights). A film without either shows its own card instead. A film that's only here as
+ * clips has no Play film or Details.
  */
-function shelf(item, { autofocus = false, observers }) {
+function shelf(g, { autofocus = false, observers }) {
   const app = ctx.app;
-  const scenes = (item.scenes || []).map((s, i) => ({ s, i })).filter(({ s }) => s.start !== null);
-  const row = h('div', { class: 'shelf-row' }, scenes.length
-    ? scenes.map(({ s, i }, n) => sceneTile(item, s, i, { autofocus: autofocus && n === 0 }))
+  const item = g.film;
+  const row = h('div', { class: 'shelf-row' }, g.parts.length
+    ? g.parts.map((p, n) => partTile(p, { autofocus: autofocus && n === 0 }))
     : videoCard(item, () => app.router.go(`/movie/${item.id}`), autofocus));
   // Arrows for mouse users (remotes and arrow keys move tile to tile; touch swipes)
   const page = (dir) => row.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'smooth' });
@@ -105,13 +118,13 @@ function shelf(item, { autofocus = false, observers }) {
   return h('section', { class: 'shelf' },
     h('div', { class: 'shelf-head' },
       h('div', { class: 'shelf-name' },
-        h('h2', {}, item.title),
-        h('div', { class: 'meta' }, [item.year, fmtTime(item.duration), scenes.length ? `${scenes.length} scenes` : null].filter(Boolean).join(' · '))),
-      h('div', { class: 'badges' }, badges(item)),
+        h('h2', {}, g.title),
+        h('div', { class: 'meta' }, [g.year, item ? fmtTime(item.duration) : null, sceneCount(g.parts.length)].filter(Boolean).join(' · '))),
+      h('div', { class: 'badges' }, badges(item || g.clips[0])),
       h('div', { class: 'spacer' }),
       h('div', { class: 'shelf-actions' },
-        h('button', { class: 'btn', onclick: () => app.router.go(`/play/${item.id}?t=0`), 'data-key': `film:${item.id}` }, icon('play'), h('span', { class: 'lbl' }, 'Play film')),
-        h('button', { class: 'btn', onclick: () => app.router.go(`/movie/${item.id}`), 'data-key': `details:${item.id}` }, icon('info'), h('span', { class: 'lbl' }, 'Details')),
+        item ? h('button', { class: 'btn', onclick: () => app.router.go(`/play/${item.id}?t=0`), 'data-key': `film:${item.id}` }, icon('play'), h('span', { class: 'lbl' }, 'Play film')) : null,
+        item ? h('button', { class: 'btn', onclick: () => app.router.go(`/movie/${item.id}`), 'data-key': `details:${item.id}` }, icon('info'), h('span', { class: 'lbl' }, 'Details')) : null,
         prev, next)),
     row);
 }
@@ -120,7 +133,7 @@ export function movies(root) {
   const app = ctx.app;
   app.setMode('room');
   app.room.goTo('couch', 1.6);
-  const vids = app.library.items.filter((i) => i.category === 'movies');
+  const vids = films(app.library.items);
   const observers = [];
   const el = h('div', { class: 'screen scrim' },
     topbar('Movie Scenes'),
@@ -158,7 +171,13 @@ export function movie(root, id) {
     const p = item.probe || {};
     const c = checkVideo(item);
     const scenes = item.scenes || [];
-    const playable = scenes.filter((s) => s.start !== null);
+    // the film's scenes and its clips in film order (core/films.js), then any scene with no time yet
+    const own = scenes.map((s, i) => ({ item, scene: s, i }));
+    const untimed = own.filter((x) => x.scene.start === null);
+    const g = filmOf(app.library.items, item);
+    const timed = g && g.film && g.film.id === item.id ? g.parts : own.filter((x) => x.scene.start !== null);
+    const parts = [...timed, ...untimed];
+    const playable = timed;
     const v = p.video;
     el.replaceChildren(
       topbar({ demos: 'Demo', trailers: 'Cinema demo' }[item.category] || 'Movie'),
@@ -173,7 +192,7 @@ export function movie(root, id) {
             item.description ? h('div', { class: 'muted' }, item.description) : null,
             h('div', { class: 'hero-actions' },
               h('button', { class: 'btn btn-primary', onclick: () => app.router.go(`/play/${item.id}?t=0`), 'data-autofocus': true }, icon('play'), 'Play'),
-              playable.length ? h('button', { class: 'btn', onclick: () => app.router.go(`/play/${item.id}?scenes=all`) }, icon('layers'), `Play all ${playable.length} scenes`) : null,
+              playable.length ? h('button', { class: 'btn', onclick: () => app.router.go(`/play/${item.id}?scenes=all`) }, icon('layers'), `Play all ${sceneCount(playable.length)}`) : null,
               app.library.server && app.library.server.sceneEdits !== false
                 ? h('button', { class: 'btn', onclick: () => { editing = !editing; render(); } }, icon('edit'), editing ? 'Done editing' : 'Edit scenes') : null),
             c.messages.length ? h('div', { class: `notice ${c.level === 'ok' ? 'ok' : ''}` }, icon(c.level === 'ok' ? 'info' : 'warn'), h('div', {}, c.messages.map((m) => h('div', {}, m)))) : null,
@@ -181,8 +200,8 @@ export function movie(root, id) {
         editing ? editor() : null,
         !editing ? [
           h('div', { class: 'section-title' }, 'Scenes'),
-          scenes.length
-            ? h('div', { class: 'scene-list' }, scenes.map((s, i) => sceneTile(item, s, i)))
+          parts.length
+            ? h('div', { class: 'scene-list' }, parts.map((x) => partTile(x)))
             : h('div', { class: 'empty' }, 'No scenes yet. Use ', h('b', {}, 'Edit scenes'), ' here, or press ', h('b', {}, 'B'),
               ' while watching to bookmark the current moment as a scene and ', h('b', {}, 'E'), ' to mark where it ends.'),
           p.chapters && p.chapters.length ? [

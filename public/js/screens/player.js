@@ -7,6 +7,7 @@ import { ctx } from '../core/context.js';
 import { settings, setSetting } from '../core/settings.js';
 import { checkVideo } from '../core/compat.js';
 import { trailerReel } from './trailers.js';
+import { filmOf, filmTitle } from '../core/films.js';
 
 const FADE_IN = 0.8;
 const FADE_OUT = 1.2;
@@ -15,6 +16,19 @@ const FADE_OUT = 1.2;
 export function sceneCut(s, full = false) {
   const hl = !full && s.highlight;
   return hl ? { start: hl.start, end: hl.end, cut: 'highlight' } : { start: s.start, end: s.end, cut: s.highlight ? 'full' : null };
+}
+
+/** A playlist entry for one of a film's parts (core/films.js): a scene of the film, or a clip (all of its file). */
+function partEntry(p) {
+  return p.clip ? { item: p.item, start: 0, end: null, title: p.item.title }
+    : { item: p.item, ...sceneCut(p.scene), title: p.scene.title, scene: p.i };
+}
+
+/** A film's parts in film order: its scenes and its clips. Not a film (a demo): the item's own scenes. */
+function partsOf(app, item) {
+  const g = filmOf(app.library.items, item);
+  if (g) return g.parts;
+  return (item.scenes || []).map((s, i) => ({ item, scene: s, i, at: s.start })).filter((p) => p.at !== null).sort((a, b) => a.at - b.at);
 }
 
 // queue: true = several entries that play back to back (Play all scenes, the trailer reel)
@@ -26,19 +40,21 @@ function buildPlaylist(app, arg, q) {
     const list = trailerReel(app.library.items).map((v) => ({ item: v, start: 0, end: null, title: v.title }));
     return { title: 'Cinema Demos', queue: true, reel: 'trailers', list, first: Math.max(0, list.findIndex((e) => e.item.id === item.id)) };
   }
-  const scenes = (item.scenes || []).map((s, i) => ({ ...s, i })).filter((s) => s.start !== null);
   if (q.get('scenes') === 'all') {
-    const list = scenes.map((s) => ({ item, ...sceneCut(s), title: s.title, scene: s.i }));
-    return { title: item.title, queue: true, list, first: Math.min(Math.max(0, Number(q.get('at')) || 0), Math.max(0, list.length - 1)) };
+    // the film's scenes and its clips (scenes cut out as their own files), in film order
+    const list = partsOf(app, item).map(partEntry);
+    return { title: filmTitle(item), root: item.id, queue: true, list, first: Math.min(Math.max(0, Number(q.get('at')) || 0), Math.max(0, list.length - 1)) };
   }
   if (q.get('scene') !== null) {
     const i = Number(q.get('scene'));
     const s = (item.scenes || [])[i];
     if (s && s.start !== null) return { title: item.title, list: [{ item, ...sceneCut(s, q.get('full') === '1'), title: s.title, scene: i }], sceneNav: true };
   }
-  // a stretch of the film: from t, to end when given (the showcase plays one this way)
+  // a stretch of the film: from t, to end when given (the showcase plays one this way). A clip is one of its film's
+  // scenes: its name goes under the film's, and Next scene carries on through the film's scenes.
   const end = q.get('end') !== null && Number.isFinite(Number(q.get('end'))) ? Number(q.get('end')) : null;
-  return { title: item.title, list: [{ item, start: Number(q.get('t')) || 0, end, title: null }], showcase: q.get('showcase') === '1' };
+  return { title: filmTitle(item), list: [{ item, start: Number(q.get('t')) || 0, end, title: item.film ? item.title : null }],
+    showcase: q.get('showcase') === '1', sceneNav: !!item.film };
 }
 
 export function player(root, arg, q) {
@@ -196,7 +212,7 @@ export function player(root, arg, q) {
   }
 
   const sceneLine = () => {
-    const name = entry.title && entry.title !== entry.item.title ? entry.title : '';
+    const name = entry.title && entry.title !== filmTitle(entry.item) ? entry.title : '';
     if (!name) return '';
     if (entry.cut === 'highlight') return `${name} · highlight`;
     if (entry.cut === 'full') return `${name} · full sequence`;
@@ -235,17 +251,18 @@ export function player(root, arg, q) {
     // the address bar follows what's playing, so a refresh or a shared link opens this scene
     const id = encodeURIComponent(entry.item.id);
     if (pl.reel) app.router.replaceQuiet(`/play/${id}?reel=${pl.reel}`);
-    else if (pl.queue) app.router.replaceQuiet(`/play/${id}?scenes=all&at=${i}`);
+    else if (pl.queue) app.router.replaceQuiet(`/play/${encodeURIComponent(pl.root)}?scenes=all&at=${i}`);
     else if (entry.scene !== undefined && entry.scene !== null) app.router.replaceQuiet(`/play/${id}?scene=${entry.scene}${entry.cut === 'full' ? '&full=1' : ''}`);
+    else if (entry.item.film) app.router.replaceQuiet(`/play/${id}?t=0`);
     endCard.style.display = 'none';
     if (pl.reel) {
       titleEl.textContent = entry.item.title;
       sceneEl.textContent = `${pl.title} · ${i + 1} of ${pl.list.length}`;
     } else {
-      titleEl.textContent = pl.queue ? `${pl.title} — ${i + 1}/${pl.list.length}` : entry.item.title;
+      titleEl.textContent = pl.queue ? `${pl.title} — ${i + 1}/${pl.list.length}` : filmTitle(entry.item);
       sceneEl.textContent = sceneLine();
     }
-    const fades = (settings.sceneFades || pl.showcase) && (entry.start > 0 || entry.end);
+    const fades = (settings.sceneFades || pl.showcase) && (entry.start > 0 || entry.end || entry.item.film);
     fade.style.transition = 'none';
     fade.style.opacity = fades ? 1 : 0;
     const c = checkVideo(entry.item);
@@ -320,11 +337,12 @@ export function player(root, arg, q) {
     video.play();
   }
 
+  /** The film's next (or previous) part from here: one of its scenes, or a clip. A clip sits at "at" in the film. */
   function nextSceneOf(e, dir = 1) {
-    const scenes = (e.item.scenes || []).map((s, i) => ({ ...s, i })).filter((s) => s.start !== null).sort((a, b) => a.start - b.start);
-    const now = video.currentTime;
-    if (dir > 0) return scenes.find((s) => s.start > now + 1) || null;
-    const before = scenes.filter((s) => s.start < now - 3);
+    const parts = partsOf(app, e.item);
+    const now = e.item.film ? (e.item.at ?? Infinity) + video.currentTime : video.currentTime;
+    if (dir > 0) return parts.find((p) => p.at > now + 1) || null;
+    const before = parts.filter((p) => p.at < now - 3);
     return before[before.length - 1] || null;
   }
 
@@ -334,12 +352,12 @@ export function player(root, arg, q) {
       if (j >= 0 && j < pl.list.length) load(j);
       return;
     }
-    const s = nextSceneOf(entry, dir);
-    if (!s) {
+    const p = nextSceneOf(entry, dir);
+    if (!p) {
       if (fromEnd) app.router.back();
       return;
     }
-    pl.list[0] = { item: entry.item, ...sceneCut(s), title: s.title, scene: s.i };
+    pl.list[0] = partEntry(p);
     pl.sceneNav = true;
     load(0);
   }
