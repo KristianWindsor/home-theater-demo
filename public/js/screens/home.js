@@ -250,6 +250,13 @@ export function home(root) {
       if (app.demo) app.stopDemo();
     },
     onKey(e) {
+      if (app.tvIntro) {
+        if (e.key === 'Escape' || e.key === 'Backspace') {
+          app.showcase.stop();
+          return true;
+        }
+        return false;
+      }
       const run = app.experience;
       if (run && run.kind === 'room') {
         showPill();

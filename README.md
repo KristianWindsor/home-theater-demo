@@ -14,10 +14,10 @@
   [The showcase](#the-showcase).
 - **Sound Check**: is every speaker playing, and from the right place? It leads with *Awakening*, a sound check
   composed as music: each speaker plays its own part, with a marble that bounces on it for every note it plays,
-  and is named over it in the 3D room as it comes in; a metronome on the TV keeps time and shows the notes to come.
+  and is named over it in the 3D room as it comes in.
   The subwoofer comes in with the groove, playing a bass line, and gets a drop built like the bass section of Dolby's
   *Amaze*: a bar of build, a beat of silence, then low D (37 Hz) as loud as the LFE channel goes. Then the whole
-  room plays one chord as the walls sink away under the stars. Then three quick tests: *Channel Check* (pink noise,
+  room lands on a closing chord that releases naturally. Then three quick tests: *Channel Check* (pink noise,
   speaker by speaker), *Subwoofer Sweep* (bass) and *Orbit* (panning). Everything plays in the room, which lights
   each speaker as it sounds, and the page says up front whether the browser is sending real 5.1 or simulating it.
   Awakening has a real transport: pause,
@@ -170,18 +170,28 @@ name your copy to match. If its studio logos run longer or shorter, shift the ti
 
 *Play the showcase*, the gold button on the home screen, plays `config/showcase.json`: a short evening in the
 theater with a beginning and an end. It opens with the sound check, so the first thing anyone sees is every speaker
-named as it plays. Out of the box: the first 57 seconds of *Awakening* (through the subwoofer's drop, the final
-chord and the room folding back), THX's *Broadway*, Dolby's *Spheres*, the start of the Boonta Eve podrace from
-Star Wars: Episode I, Mannheim Steamroller's *Carol of the Bells* from the top in the visualizer, then a closing
-card.
+named as it plays. In *Awakening*, felt keys open a phrase that each speaker answers in turn.
+A marble passes the melody around the couch and the subwoofer joins in with the original bass line.
+As its heavy marble rises, the groove continues around the listener. The room holds one beat, then the
+37 Hz drop sends a wave across the floor. The backing groove returns with the impact, then carries its
+rumbling tail toward THX's *Broadway*. The ensemble lands together on a final
+D-major chord at 27.45 seconds, then releases. The groove stays at full level through
+that landing; the ending uses the same instruments. The room stays intact.
+After the 30-second cut and *Broadway* come Dolby's *Spheres*, the start of the Boonta Eve podrace from
+Star Wars: Episode I, Mannheim Steamroller's *Carol of the Bells* in the visualizer, then a closing card.
+The Sound Check page plays the same 30-second *Awakening*, with a standalone release and a return to the page.
 
-*Broadway* starts on the TV in the room (`"onTV": true`, `public/js/core/tvintro.js`): the lights go down, the
-camera settles in behind the couch to watch it for a couple of seconds, then slowly dollies in until the TV fills
-the view. Near the end of the push-in the real video fades in over the TV's screen, pinned to its corners, and
-opens out to the whole window. It's the player's own video element, already playing, so the player carries on
-with it: no reload, no seek, no gap in the sound. The push-in runs on the trailer's clock, so if the video stalls,
-the shot waits for it. A chip
-at the top shows where it is, with *Next* and *End*; going anywhere else ends it.
+Broadway buffers during the opening. From the current view, the camera eases into the showcase position
+over ten seconds, then holds steady for the bass sequence. The cinema transition begins at 25.05 seconds.
+The `playDelay: 2.55` keeps Broadway paused at the existing 4.8-second cue until 27.6 seconds,
+so playback overlaps the music's final release. The music ends at 30 seconds, and a five-second optical
+push ends at 35 seconds (12.2 seconds into the unchanged video file). The room keeps
+its light. The video stays pinned to the screen throughout, with only its black letterbox padding revealed
+at the end; the picture never scales independently of the room.
+Before playback, the release and move follow the transition clock. From the scheduled video entrance,
+they follow the trailer's clock, so buffering holds their progress. The player carries
+on with the same video element. The showcase
+chip offers *Next* and *End*.
 
 Each step is a show (`"show": id` with `"from"`/`"to"` seconds), a stretch of a film or a cinema demo
 (`"movie"` / `"trailer"`: the file, `"start"`/`"end"`; no end plays to the end), or a stretch of a song (`"song"`:
@@ -192,14 +202,14 @@ same-origin (trailers are) for its picture to be drawn on the TV.
 
 ## Sound check
 
-The *Sound Check* page is for the first minute in the room: is every speaker playing, and from the right place?
+The *Sound Check* page is for a quick check before the movie: is every speaker playing, and from the right place?
 Everything on it plays in the 3D room, with each speaker lit up by its own channel's level as it sounds. At the
 top, the page says whether the browser is sending real 5.1 or simulating the surrounds and the sub in fewer
 speakers (with a way to *Set up 5.1*).
 
 | | |
 |---|---|
-| **Awakening** · 1:00 · *start here* | A sound check composed as music, with marbles (from the retired Marble Machine). A marble drops onto the surround-left tower with the first wooden tick, and ping-pongs over the couch to the front right and back as the ticks find the tempo; the TV becomes a **metronome** swinging with it, beside a lane per speaker where the notes scroll in before they play. Then each tower introduces itself with its own instrument (front left plucked strings, front right bowed glass, surround right a music box, surround left breath): its own marble drops onto it and **bounces on every note it plays**, and the speaker is **named over it**; then the theme is passed around the couch, speaker to speaker, faster and faster. The **subwoofer** comes in with the groove: its heavy ball drops onto the cabinet and bounces on every note of a bass line (big hop, little hop, big hop), with a kick under the strong beats. The center's marble rolls along the center speaker from chord to chord. Then **the subwoofer's drop**, built like the bass section of Dolby's *Amaze*: for a bar a tone climbs in the sub and air rises all around while the ball is lifted off the cabinet and hangs there glowing; the room holds its breath for one beat (everything stops and ducks) as the ball falls; then it lands, and the LFE channel gets low D (37 Hz) at about −8 dBFS RMS for two seconds (Amaze's level, peaking just under the limiter) with a long rumbling tail, a kick from every speaker, the room shaking, shockwaves across the floor and every light flashing red. After that the bass line drives on, busier, into the chord. Then everything lands on one luminous D chord: the ceiling swings open, the walls slide out and **sink into the ground**, and the room is just its floor, the couch and the speakers under a sky full of stars, with the threads of light become rings spinning over the couch; in seconds it all folds back into the TV and the walls rise again, to one last tick behind your left shoulder. |
+| **Awakening** · 0:30 · *start here* | The same arrangement that opens the showcase. Five short solos introduce the front left, front right, surround right, surround left and center, each named as its marble bounces. The melody travels around the couch, then the subwoofer joins with a bass line, a rising build, one held beat and the **37 Hz drop**, sending waves across the floor. The groove carries through the impact and lands on a final D-major chord. Its tail fades to silence and the Sound Check page returns. |
 | **Channel Check** · 0:15 | Pink noise from each speaker in turn, named on screen: the plain, fast check. |
 | **Subwoofer Sweep** · 0:24 | A slow tone from 120 Hz down to 18 Hz: where the sub fades out, and what rattles. Start quiet. |
 | **Orbit** · 0:32 | A helicopter circles the couch: it should glide from speaker to speaker, never jump. |

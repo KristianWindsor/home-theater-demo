@@ -10,6 +10,11 @@ import { DynBuffer, rgbMul } from '../core/gfx.js';
 
 const G = 9.8; // real gravity: a hop that lasts dt rises g dt^2 / 8 (capped per marble)
 
+export const COLORS = {
+  pluck: [1.0, 0.58, 0.2], glass: [0.4, 0.8, 1.0], box: [0.78, 0.48, 1.0], air: [0.36, 1.0, 0.66],
+  hum: [1.0, 0.76, 0.4], sub: [1.0, 0.2, 0.08], lead: [1.0, 0.9, 0.7], tick: [1.0, 0.86, 0.62], star: [0.75, 0.85, 1.0],
+};
+
 /** Lands at the given times and places, hopping between them; rests where a gap is too long to fly. */
 class Bouncer {
   constructor(landings, { hMax = 0.55, maxHop = 1.3, hopDur = 0.9, drop = 2.2, dropDur = 0.68 } = {}) {
@@ -112,11 +117,11 @@ export class Marbles {
   /**
    * score: Awakening's score. room: the 3D room (speaker tops). col: colours per instrument (scene.js COL).
    */
-  constructor(gl, score, room, col) {
+  constructor(gl, score, room, col, until = score.marks.F + 4) {
     this.gl = gl;
     this.room = room;
     this.M = score.marks;
-    this.T = score.T;
+    this.T = score.tempo;
     this.col = col;
     const ev = score.events;
     const sp = (role) => {
@@ -141,7 +146,7 @@ export class Marbles {
     const last = ticks.filter((e) => e.last);
     const tickSpot = { SL: spot('SL', R_TICK, 0.075), FR: spot('FR', R_TICK, 0.075) };
     if (tickSpot.SL && tickSpot.FR) {
-      add({ key: 'tick', col: col.tick, r: R_TICK, squashAmt: 0.25, until: this.M.F + 4,
+      add({ key: 'tick', col: col.tick, r: R_TICK, squashAmt: 0.25, until,
         bouncer: new Bouncer(main.map((e) => ({ t: e.t, p: tickSpot[e.spk], vel: e.vel })), { hMax: 1.15, maxHop: 1.7, hopDur: 1.15, drop: 2.0 }) });
       // the last tick behind your left shoulder: dropped in again, and it settles
       if (last.length) {
@@ -156,10 +161,14 @@ export class Marbles {
     for (const role of ['FL', 'FR', 'SR', 'SL']) {
       const p = spot(role, R_TOWER, -0.075);
       if (!p) continue;
-      const notes = ev.filter((e) => e.spk === role && e.inst !== 'tick' && (e.inst !== 'click' || role === 'SR'));
-      add({ key: role, col: col[towerInst[role]], r: R_TOWER, squashAmt: 0.18, until: this.M.F + 4,
+      const notes = ev.filter((e) => !e.relay && e.spk === role && e.inst !== 'tick' && (e.inst !== 'click' || role === 'SR'));
+      add({ key: role, col: col[towerInst[role]], r: R_TOWER, squashAmt: 0.18, until,
         bouncer: new Bouncer(landingsFrom(notes, p), { hMax: 0.5, maxHop: 1.25, hopDur: 0.85 }) });
     }
+    // In the showcase one bright marble carries the melody all the way around the couch.
+    const lap = ev.filter((e) => e.relay).map((e) => ({ t: e.t, p: spot(e.spk, R_TOWER, 0.08), vel: e.vel })).filter((l) => l.p);
+    if (lap.length) add({ key: 'relay', col: col.lead, r: R_TOWER, squashAmt: 0.2, until: lap[lap.length - 1].t + 3,
+      bouncer: new Bouncer(lap, { hMax: 0.7 }) });
     // the subwoofer's ball: heavy, in on the first hit, a slam on every hit (the swells just make it shiver)
     // it comes in with the sub's line and bounces on every note; for the drop it's lifted off the cabinet through the
     // build, hangs there charging, falls in the held breath and lands with the drop (see _lifted)
@@ -170,7 +179,7 @@ export class Marbles {
       this.subRest = p;
       this.swells = ev.filter((e) => e.inst === 'sub' && e.swell);
       const hits = ev.filter((e) => (e.inst === 'sub' && !e.swell) || e.inst === 'drop').map((e) => (e.inst === 'drop' ? { ...e, vel: 1.8 } : e));
-      add({ key: 'sub', col: [1.0, 0.22, 0.08], r: R_SUB, squashAmt: 0.3, until: this.M.F + 4, heavy: true,
+      add({ key: 'sub', col: [1.0, 0.22, 0.08], r: R_SUB, squashAmt: 0.3, until, heavy: true,
         bouncer: new Bouncer(landingsFrom(hits, p), { hMax: 0.8, maxHop: 1.4, hopDur: 1.0, drop: 2.0, dropDur: 0.64 }) });
     }
     // the center's marble rolls along the top of the center speaker, from one chord to the next
@@ -180,7 +189,7 @@ export class Marbles {
       const axis = [Math.cos(c.rotY), 0, -Math.sin(c.rotY)];
       const hums = landingsFrom(ev.filter((e) => e.inst === 'hum'), null).map((h) => ({ ...h, dur: ev.find((e) => e.inst === 'hum' && e.t === h.t).dur }));
       this.roller = { base: [c.top[0], c.top[1] + R_C, c.top[2]], axis, hums, r: R_C, X: 0.3 };
-      add({ key: 'C', col: col.hum, r: R_C, squashAmt: 0.15, until: this.M.F + 4, roll: true,
+      add({ key: 'C', col: col.hum, r: R_C, squashAmt: 0.15, until, roll: true,
         bouncer: new Bouncer(hums.length ? [{ t: hums[0].t, p: this.roller.base, vel: hums[0].vel }] : [], { drop: 2.0 }) });
     }
 

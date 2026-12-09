@@ -55,7 +55,7 @@ const P = {
   refresh: '<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   // experiences (drawn large on their cards)
-  'xp-room-wakes-up': '<path d="M3 20h18"/><rect x="7" y="6" width="10" height="6" rx="0.6"/><path d="M4 18v-6M20 18v-6M6.5 19v-2.5M17.5 19v-2.5"/><circle cx="12" cy="9" r="7.5" stroke-dasharray="1.2 2.2"/><path d="M9.5 17h5"/>',
+  'xp-awakening-showcase': '<path d="M3 20h18"/><rect x="7" y="6" width="10" height="6" rx="0.6"/><path d="M4 18v-6M20 18v-6M6.5 19v-2.5M17.5 19v-2.5"/><circle cx="12" cy="9" r="7.5" stroke-dasharray="1.2 2.2"/><path d="M9.5 17h5"/>',
 };
 
 /** Phones and tablets (no mouse): touch wording, tap-to-reveal controls, no 5.1 advice. */

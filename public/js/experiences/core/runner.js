@@ -99,7 +99,7 @@ export class ExperienceRunner {
     this.worker.onmessage = (e) => this._msg(e.data);
     this.worker.onerror = (e) => this._fail(e.message || 'worker failed');
     this.worker.postMessage({
-      type: 'start', id: this.id, sr: this.sr, speakers: speakersFromRoom(app.library.room || {}),
+      type: 'start', id: this.id, sr: this.sr, handoff: this.handoff, speakers: speakersFromRoom(app.library.room || {}),
       deviceRoles: this.deviceRoles, chunk: 12288, credit: Math.round((PREBUFFER + AHEAD) * this.sr),
     });
     this._creditTimer = setInterval(() => this._credit(), 400);
@@ -317,6 +317,12 @@ export class ExperienceRunner {
     this.t = t;
     if (held) dt = 0; // paused: the picture holds too
     s.update(t, dt, this.state);
+    // During a showcase overlap the score still animates the speakers, and the trailer
+    // supplies the TV picture and camera for this same room render.
+    if (this.app.tvIntro) {
+      this.app.tvIntro.frame();
+      if (this.state === 'stopped') return;
+    }
     s.render(w, h, t, dt);
     if (this.state === 'playing' && t > this.duration + 0.4) {
       this.state = 'ended';

@@ -1,42 +1,18 @@
-// The showcase's way into the cinema demos: the trailer starts on the TV in the 3D room, the camera settles in behind
-// the couch to watch it, then dollies in until the TV fills the frame. Near the end of the zoom the real video (the
-// player's own <video>, already playing) fades in exactly over the TV's screen, pinned to its four corners, and
-// then becomes the player: the same element carries on, so there's no reload, seek or gap in the sound.
-//
-// Phases: A (wall clock) the camera glides from where it is to a seat behind the couch, the lights going down;
-// B (on the video's clock, so a stall holds the shot) a slow push in, from that seat to the screen filling the view;
-// C (wall clock) a moment for the picture to open out to the whole window, then the player takes over.
-import { clamp, lerp, smoothstep, easeInOut, fitFov } from '../gl/math.js';
+// The room's musical release and optical push lead into Broadway on the TV.
+// The same video continues into the player, with an optional delayed entrance.
+import { clamp, smoothstep } from '../gl/math.js';
 import { settings } from './settings.js';
 
-const GLIDE = 3.4; // phase A, seconds
-const LEAD = 2.2; // seconds of the trailer on the TV before the push in starts
-const ZOOM = 7.5; // phase B, seconds of the trailer
-const OPEN = 0.6; // phase C, seconds
-const FOV = 0.75; // the room's own field of view
-const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10); // smootherstep: a very gentle start and landing
+const LEAD = 2.2;
+const ZOOM = 5;
+const FOV = 0.75;
+const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 
 /** { theta, phi, radius, target, fov } for an eye looking at a target. */
 function orbitOf(eye, target, fov) {
   const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]];
   const radius = Math.hypot(d[0], d[1], d[2]) || 1;
   return { theta: Math.atan2(d[0], d[2]), phi: Math.asin(clamp(d[1] / radius, -1, 1)), radius, target: target.slice(), fov };
-}
-
-function eyeOf(p) {
-  const c = Math.cos(p.phi);
-  return [p.target[0] + p.radius * c * Math.sin(p.theta), p.target[1] + p.radius * Math.sin(p.phi), p.target[2] + p.radius * c * Math.cos(p.theta)];
-}
-
-/** Between two camera poses: angles the short way round, the distance evenly in scale (a dolly feels steady). */
-function mix(a, b, k) {
-  let dth = b.theta - a.theta;
-  if (dth > Math.PI) dth -= Math.PI * 2;
-  if (dth < -Math.PI) dth += Math.PI * 2;
-  return {
-    theta: a.theta + dth * k, phi: lerp(a.phi, b.phi, k), radius: a.radius * Math.pow(b.radius / a.radius, k),
-    target: a.target.map((v, i) => lerp(v, b.target[i], k)), fov: lerp(a.fov, b.fov, k),
-  };
 }
 
 // ---------------------------------------------------------------- a CSS transform that pins a box to four points
@@ -56,140 +32,203 @@ function basis(p) {
   const v = [a[0] * p[6] + a[1] * p[7] + a[2], a[3] * p[6] + a[4] * p[7] + a[5], a[6] * p[6] + a[7] * p[7] + a[8]];
   return mul3(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]);
 }
-/** matrix3d taking a w x h box (top-left, top-right, bottom-left, bottom-right) onto the points q (x, y pairs). */
-function pinTo(w, h, q) {
-  const t = mul3(basis(q), adj(basis([0, 0, w, 0, 0, h, w, h])));
+/** matrix3d taking four source points onto q (top-left, top-right, bottom-left, bottom-right). */
+function pinTo(source, q) {
+  const t = mul3(basis(q), adj(basis(source)));
   const n = t.map((x) => x / t[8]);
   return `matrix3d(${n[0]},${n[3]},0,${n[6]},${n[1]},${n[4]},0,${n[7]},0,0,1,0,${n[2]},${n[5]},0,${n[8]})`;
 }
 
 export class TVIntro {
-  /**
-   * item: the trailer (same-origin, so its frames can be drawn on the TV). from: the camera to start from
-   * ({ eye, target, fov }, e.g. where a show left it), else the room's own. start: seconds into the video.
-   * onDone: called once the video fills the window and is ready to hand over to the player.
-   */
-  constructor(app, item, { from = null, start = 0, onDone = null } = {}) {
+  constructor(app, item) {
     this.app = app;
     this.item = item;
-    this.start0 = start;
-    this.onDone = onDone;
     this.video = document.getElementById('video');
-    this.t = 0; // wall clock
+    this.previousPreload = this.video.preload;
+    this.events = new AbortController();
     this.watched = 0; // seconds of the trailer played
-    this.openT = 0;
+    this.clock = () => performance.now() / 1000;
     this.done = false;
     const room = app.room;
     const tv = room.tv;
     const screenZ = tv.z + 0.0181; // the screen sits just proud of the bezel (room.build)
     this.screen = { w: tv.w, h: tv.h, y: tv.y, z: screenZ };
-    const tgt = [0, tv.y, screenZ];
-    this.p0 = from ? orbitOf(from.eye, from.target, from.fov || FOV) : orbitOf(room.eye(), room.cam.target, FOV);
-    // the seat: behind the couch, a little to the right and above, the speakers framing the TV
-    const couch = room.presets.couch;
-    const back = room.bounds.back;
-    const r1 = Math.min(couch.radius + 1.5, back - 0.35 - screenZ);
-    this.p1 = { theta: 0.21, phi: 0.12, radius: r1, target: tgt, fov: FOV };
-    this.ambient0 = room.ambient;
   }
 
-  /** Load the trailer and start it (on the TV: the element stays invisible until the end of the zoom). */
-  start() {
-    const app = this.app;
+  /** Buffer on the player's video element while Awakening still owns the room. */
+  preload() {
     const v = this.video;
+    v.preload = 'auto';
+    if (v.getAttribute('src') !== this.item.url) v.setAttribute('src', this.item.url);
+  }
+
+  start({ from, start = 0, end = Infinity, overlap = 0, playDelay = 0, outgoing = null, onDone, onEnd }) {
+    const app = this.app;
+    const room = app.room;
+    const v = this.video;
+    this.onDone = onDone;
+    this.onEnd = onEnd;
+    this.start0 = start;
+    this.end = end;
+    this.overlap = overlap;
+    this.playDelay = playDelay;
+    this.startedAt = this.clock();
+    this.transitionTime = 0;
+    this.playRequested = false;
+    this.outgoing = outgoing;
+    this.outgoingAt = outgoing?.position || 0;
+    this.pose = from || { eye: room.eye(), target: room.cam.target.slice(), fov: FOV };
+    // The musical release and camera keep their schedule even when playback is
+    // intentionally delayed. Once playback starts, its clock carries the move.
+    this.moveStart = overlap || LEAD;
+    room.shake = 0;
+    this.ambient0 = from?.ambient ?? room.ambient;
+    this.restoreAmbient = outgoing?.scene?.roomState?.ambient ?? room.ambient;
+    this.restorePost = outgoing?.scene?.roomState ? outgoing.scene.roomState.post : room.postOverride;
+    this.post0 = room.postOverride;
+    room.setShape(null);
+    room.sky.amount = 0;
+    this.started = true;
     app.tvIntro = this;
     app.emit('tvintro', true);
     v.classList.remove('on');
     v.classList.add('tv-intro');
     v.style.opacity = '0';
-    v.style.backgroundColor = 'transparent';
-    this._place();
-    if (v.getAttribute('src') !== this.item.url) v.setAttribute('src', this.item.url);
-    v.volume = settings.volume;
+    room.tvGain = 0;
+    this._zoom(0);
+    this.preload();
+    v.volume = overlap ? 0 : settings.volume;
+    const once = { once: true, signal: this.events.signal };
+    // The full player can display its usual playback controls if autoplay or decoding fails.
+    v.addEventListener('error', () => this._finish(), once);
+    if (v.error) return this._finish();
     const go = () => {
       if (this.done) return;
       try {
-        v.currentTime = this.start0;
+        if (v.currentTime !== start) v.currentTime = start;
       } catch { /* not seekable yet */ }
-      v.play().catch((e) => {
-        if (!e || e.name !== 'AbortError') console.warn('[tv intro] play()', e);
-      });
+      this.cued = true;
+      this._playWhenDue();
     };
     if (v.readyState >= 1) go();
-    else v.addEventListener('loadedmetadata', go, { once: true });
+    else v.addEventListener('loadedmetadata', go, once);
   }
 
-  /** Each frame, before the room draws: the camera, the lights, and where the real video sits over the TV. */
-  frame(dt) {
+  /** Pre-seek while hidden, but do not start the video until its scheduled entrance. */
+  _playWhenDue() {
+    if (this.done || this.playRequested || !this.cued || this.clock() - this.startedAt < this.playDelay) return;
+    this.playRequested = true;
+    this.video.play().catch((e) => {
+      if (!this.done && e?.name !== 'AbortError') this._finish();
+    });
+  }
+
+  /** Advance to the delayed entrance, then follow media playback so buffering holds the shot. */
+  frame() {
     if (this.done) return;
     const app = this.app;
     const room = app.room;
     const v = this.video;
-    this.t += dt;
-    if (!v.paused && !v.seeking && v.readyState >= 3) this.watched += dt;
-    const a = easeInOut(clamp(this.t / GLIDE, 0, 1));
-    const u = clamp((this.watched - LEAD) / ZOOM, 0, 1);
-    const W = window.innerWidth, H = window.innerHeight;
-    // the end of the push in: the screen just fits the window, as the player will show it
-    const fy = fitFov(FOV, W / H);
-    const tn = Math.tan(fy / 2);
-    const fit = Math.max(this.screen.h / 2 / tn, this.screen.w / 2 / (tn * (W / H)));
-    const p2 = { theta: 0, phi: 0, radius: fit, target: this.p1.target, fov: FOV };
-    const pose = mix(mix(this.p0, this.p1, a), p2, smoother(u));
-    room.camOverride = { eye: eyeOf(pose), target: pose.target, fov: pose.fov };
-    room.ambient = lerp(this.ambient0, 0.4, a); // the lights go down for the film
+    if (v.ended || (!v.seeking && v.currentTime >= this.end)) {
+      this.onEnd();
+      return;
+    }
+    this._playWhenDue();
+    if (this.playRequested && !v.seeking && v.readyState >= 2) this.watched = Math.max(0, v.currentTime - this.start0);
+    this.transitionTime = this.playRequested ? this.playDelay + this.watched
+      : clamp(this.clock() - this.startedAt, 0, this.playDelay);
+    if (this.overlap) {
+      const fadeIn = Math.min(2, this.overlap, Math.max(0.1, this.moveStart + ZOOM - this.playDelay));
+      v.volume = settings.volume * smoothstep(0, fadeIn, this.watched);
+      this._blend();
+    }
+    const u = clamp((this.transitionTime - this.moveStart) / ZOOM, 0, 1);
+    // Keep the room's last lighting through the push. The video itself supplies
+    // the final black letterbox, without fading the entire room out in advance.
+    if (!this.outgoing) {
+      room.ambient = this.ambient0;
+      room.postOverride = this.post0;
+    }
     // the picture: letterboxed on the TV as the player will show it
     const vw = v.videoWidth, vh = v.videoHeight;
     const tvA = this.screen.w / this.screen.h;
     room.tvFit = vw && vh ? (vw / vh > tvA ? [1, (vw / vh) / tvA] : [tvA / (vw / vh), 1]) : [1, 1];
-    // the real video over the TV, fading in near the end of the push in
-    v.style.opacity = String(smoothstep(0.72, 0.96, u));
-    if (u < 1) {
-      this._place();
-      if (v.ended) this._open(1);
-      return;
-    }
-    this.openT += dt;
-    const k = clamp(this.openT / OPEN, 0, 1);
-    this._open(easeInOut(k));
-    if (k >= 1 || v.ended) this._finish();
+    const fps = this.item.probe?.video?.fps || 30;
+    const tex = v.readyState >= 2 ? app._videoTexture(v, fps) : null;
+    room.setTVSource(tex || app._black(), [0.07, 0.075, 0.09]);
+    // A cued trailer can begin on a visible frame. Reveal it through the same
+    // short dissolve on the TV texture and its native-video overlay.
+    const reveal = smoothstep(0, 0.65, this.watched);
+    room.tvGain = reveal;
+    v.style.opacity = String(reveal);
+    this._zoom(smoother(u));
+    if (u === 1 && this.playRequested && !v.paused && !v.seeking && v.readyState >= 2) this._finish();
   }
 
-  /** The video's box pinned to the TV screen's corners, as this frame's camera sees them. */
-  _place() {
+  /** Let the musical phrase land before releasing it into the trailer. Buffering
+   * holds the blend instead of fading into silence while the video is stalled. */
+  _blend() {
+    const run = this.outgoing;
+    if (!run) return;
+    const marks = run.score?.marks;
+    const release = marks?.cadence ?? (marks?.drop === undefined ? this.outgoingAt : marks.drop + 2);
+    const protect = Math.max(0, release - this.outgoingAt);
+    const mix = smoothstep(Math.min(protect, Math.max(0, this.overlap - 0.25)), this.overlap, this.transitionTime);
+    const gain = Math.cos(mix * Math.PI / 2);
+    if (gain !== this.lastGain && run.bus && run.ctx) {
+      const g = run.bus.gain, now = run.ctx.currentTime;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(gain, now, 0.015);
+      this.lastGain = gain;
+    }
+    if (this.transitionTime < this.overlap) return;
+    const room = this.app.room;
+    this.ambient0 = room.ambient;
+    this.post0 = room.postOverride;
+    if (this.app.experience === run) this.app.stopExperience();
+    this.app.rig.setMode('hold');
+    this.outgoing = null;
+  }
+
+  /** Keep the actual picture registered to the TV for the entire zoom. Only
+   * reveal its black letterbox padding at the end; never enlarge the video separately. */
+  _zoom(progress) {
     const room = this.app.room;
     const v = this.video;
     const W = window.innerWidth, H = window.innerHeight;
-    const s = this.screen;
-    const x = s.w / 2, y0 = s.y - s.h / 2, y1 = s.y + s.h / 2;
-    const q = [[-x, y1], [x, y1], [-x, y0], [x, y0]].flatMap(([px, py]) => {
-      const p = room.project([px, py, s.z], W, H);
+    const { w, h, y, z } = this.screen;
+    const aspect = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : w / h;
+    const pictureW = Math.min(w, h * aspect), pictureH = pictureW / aspect;
+    const project = () => [[-1, 1], [1, 1], [-1, -1], [1, -1]].flatMap(([dx, dy]) => {
+      const p = room.project([dx * pictureW / 2, y + dy * pictureH / 2, z], W, H);
       return [p.x, p.y];
     });
-    const bw = 1600, bh = bw / (s.w / s.h);
-    v.style.width = `${bw}px`;
-    v.style.height = `${bh}px`;
-    v.style.left = '0px';
-    v.style.top = '0px';
-    v.style.transform = pinTo(bw, bh, q);
-  }
-
-  /** Phase C: from the TV's screen (straight on by now) out to the whole window, the room going to black. */
-  _open(k) {
-    const room = this.app.room;
-    const v = this.video;
-    const W = window.innerWidth, H = window.innerHeight;
-    const s = this.screen;
-    const a = room.project([-s.w / 2, s.y + s.h / 2, s.z], W, H);
-    const b = room.project([s.w / 2, s.y - s.h / 2, s.z], W, H);
-    const r = { x: lerp(a.x, 0, k), y: lerp(a.y, 0, k), w: lerp(b.x - a.x, W, k), h: lerp(b.y - a.y, H, k) };
-    v.style.transform = 'none';
-    v.style.left = `${r.x}px`;
-    v.style.top = `${r.y}px`;
-    v.style.width = `${r.w}px`;
-    v.style.height = `${r.h}px`;
-    v.style.opacity = '1';
-    v.style.backgroundColor = `rgba(0, 0, 0, ${k})`;
+    if (!this.framing || this.framing.W !== W || this.framing.H !== H || this.framing.aspect !== aspect) {
+      room.camOverride = { ...this.pose };
+      const q = project();
+      const width = (Math.hypot(q[2] - q[0], q[3] - q[1]) + Math.hypot(q[6] - q[4], q[7] - q[5])) / 2;
+      const height = width / aspect;
+      this.framing = { W, H, aspect, scale: Math.min(W / width, H / height),
+        cx: (q[0] + q[2] + q[4] + q[6]) / (2 * W) - 1,
+        cy: 1 - (q[1] + q[3] + q[5] + q[7]) / (2 * H) };
+    }
+    const f = this.framing;
+    const scale = Math.pow(f.scale, progress);
+    const k = Math.abs(f.scale - 1) < 1e-6 ? progress : (scale - 1) / (f.scale - 1);
+    room.camOverride = { ...this.pose, crop: { scale, x: -k * f.scale * f.cx, y: -k * f.scale * f.cy } };
+    // Use the player's final layout from the start. Map its contained picture,
+    // rather than its outer box, onto the picture inside the room's TV.
+    const contentW = Math.min(W, H * aspect), contentH = contentW / aspect;
+    const x0 = (W - contentW) / 2, y0 = (H - contentH) / 2;
+    v.style.width = `${W}px`;
+    v.style.height = `${H}px`;
+    v.style.transform = pinTo([x0, y0, x0 + contentW, y0, x0, y0 + contentH, x0 + contentW, y0 + contentH], project());
+    // While the room is visible, trim the overlay at the physical TV bezel.
+    // Revealing padding changes only the black bars, never the size of the picture.
+    const trim = 1 - smoothstep(0.8, 1, progress);
+    const insetX = Math.max(0, (W - contentW * w / pictureW) / 2) * trim;
+    const insetY = Math.max(0, (H - contentH * h / pictureH) / 2) * trim;
+    v.style.clipPath = `inset(${insetY}px ${insetX}px)`;
   }
 
   /** The video fills the window: it becomes the player's (still playing), and the room is put back. */
@@ -207,17 +246,25 @@ export class TVIntro {
   cancel() {
     if (this.done) return;
     const v = this.video;
-    this._clearStyle();
+    if (this.started) this._clearStyle();
+    else v.preload = this.previousPreload;
     v.pause();
     v.removeAttribute('src');
     v.load();
-    this._restoreRoom(true);
+    if (this.started) this._restoreRoom(true);
+    else {
+      this.events.abort();
+      this.done = true;
+    }
   }
 
   _clearStyle() {
     const v = this.video;
+    this.events.abort();
+    v.preload = this.previousPreload;
+    v.volume = settings.volume;
     v.classList.remove('tv-intro');
-    for (const k of ['opacity', 'backgroundColor', 'width', 'height', 'left', 'top', 'transform']) v.style[k] = '';
+    for (const k of ['width', 'height', 'transform', 'opacity', 'clipPath']) v.style[k] = '';
   }
 
   _restoreRoom(glide) {
@@ -226,8 +273,13 @@ export class TVIntro {
     const room = app.room;
     const o = room.camOverride;
     room.camOverride = null;
-    room.ambient = this.ambient0;
+    room.ambient = this.restoreAmbient;
+    room.postOverride = this.restorePost;
+    room.setShape(null);
+    room.sky.amount = 0;
     room.tvFit = [1, 1];
+    room.tvGain = 1;
+    room.setTVSource(null, [0.03, 0.045, 0.08]);
     if (glide && o) {
       // from where the camera is now, back to the overview
       const p = orbitOf(o.eye, o.target, FOV);

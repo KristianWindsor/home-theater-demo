@@ -45,6 +45,7 @@ export class LightRig {
     this.t += dt;
     const k = Math.min(1, dt / 0.12);
     for (const f of this.fixtures) {
+      if (this.mode === 'hold') continue; // the TV entrance keeps the outgoing shot's light
       let target;
       if (music && music.frame && music.state && this.mode === 'music') target = this._musicColor(f, music.frame, music.state);
       else if (this.mode === 'script' && this.script) target = this.script(f) || this._ambient(f); // an experience's light cues

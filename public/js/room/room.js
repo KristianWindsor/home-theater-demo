@@ -660,6 +660,17 @@ export class Room {
     const tgt = v3.add(o ? o.target : this.cam.target, [(Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh, 0]);
     const view = m4.lookAt(eye, tgt, o && o.up ? o.up : [0, 1, 0]);
     const proj = m4.perspective(fitFov(o && o.fov ? o.fov : 0.75, w / h), w / h, 0.05, o && o.far ? o.far : 60);
+    // Shift the framing without tilting the room's vertical lines.
+    if (o?.lensShiftY) proj[9] -= o.lensShiftY * proj[5];
+    // Optical push into the TV: scale the complete projection, including the
+    // shifted lens, so the room and the native video stay registered throughout.
+    if (o?.crop) {
+      const { scale, x, y } = o.crop;
+      proj[0] *= scale;
+      proj[5] *= scale;
+      proj[8] = proj[8] * scale - x;
+      proj[9] = proj[9] * scale - y;
+    }
     return { vp: m4.multiply(proj, view), eye, view, target: tgt, proj };
   }
 

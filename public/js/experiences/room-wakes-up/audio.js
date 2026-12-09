@@ -1,14 +1,10 @@
 // The Room Wakes Up: how the score sounds. Every instrument lives in one tower; the room itself
 // (early reflections + reverb) grows as the walls slide away.
 import { Pluck, Modal, Bowed, Air, Vox, Pad, SubPulse, Bed, Creak, Glide, Layer, Drum } from '../audio/instruments.js';
-import { mtof, Curve } from '../core/timeline.js';
+import { mtof, Curve, smoothstep } from '../core/timeline.js';
 
 export default function setup(st, score) {
-  const sr = st.sr;
   const M = score.marks;
-  const T = score.T;
-  let seed = 1;
-  const S = () => (seed = (seed * 1103515245 + 12345) >>> 0) % 100000 + 1;
 
   // ---------------------------------------------------------------- the space
   // the room opens with the chord (M.D) and closes at the fold (M.F): the reverb grows and shrinks with it
@@ -31,7 +27,23 @@ export default function setup(st, score) {
     };
   });
 
-  const place = (e, extra = {}) => (e.spk ? { spk: e.spk, ...extra } : { ...e.pos, ...extra });
+  playNotes(st, score, { roomTone: true });
+}
+
+// Both arrangements use these voices and the same calibrated LFE sends.
+export function playNotes(st, score, { roomTone = false } = {}) {
+  const sr = st.sr;
+  let seed = 1;
+  const S = () => (seed = (seed * 1103515245 + 12345) >>> 0) % 100000 + 1;
+  const place = (e, extra = {}) => {
+    const p = e.spk ? { spk: e.spk, ...extra } : { ...e.pos, ...extra };
+    // A channel solo releases all its ringing notes before the next speaker answers.
+    if (e.muteAt !== undefined) {
+      const gain = p.gain ?? 1;
+      p.gain = (t) => gain * (1 - smoothstep(e.muteAt - 0.08, e.muteAt, t));
+    }
+    return p;
+  };
   // LFE sends for the sub's moments. A send of 1 reaches the LFE channel about 13 dB down (the studio writes LFE
   // -10 dB, and the master is 0.7); these put the drop where Dolby's Amaze puts its bass: about -8 dBFS RMS on the
   // LFE for two seconds, peaking just under the limiter, then a long tail
@@ -173,6 +185,5 @@ export default function setup(st, score) {
   }
 
   // a breath of air in the room before anything happens (so silence isn't digital silence)
-  st.note(0.2, Bed, { dur: 100, color: 'pink', type: 'lp', q: 0.5, cutoff: 900, gain: (t) => 0.004 + 0.006 * Math.min(1, t / 3), seed: S() }, { az: 0, width: 360, rev: 0 });
-  void T;
+  if (roomTone) st.note(0.2, Bed, { dur: 100, color: 'pink', type: 'lp', q: 0.5, cutoff: 900, gain: (t) => 0.004 + 0.006 * Math.min(1, t / 3), seed: S() }, { az: 0, width: 360, rev: 0 });
 }

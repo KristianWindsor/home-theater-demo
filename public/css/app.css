@@ -30,9 +30,8 @@ a { color: var(--accent-2); }
 #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; touch-action: none; }
 #video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000; z-index: 1; display: none; object-fit: contain; }
 #video.on { display: block; }
-/* the showcase going into the cinema demos (core/tvintro.js): the video pinned over the room's TV, its box and
-   opacity set each frame */
-#video.tv-intro { display: block; inset: auto; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
+/* The showcase pins the native picture to the room's TV and zooms it to the player. */
+#video.tv-intro { display: block; inset: 0 auto auto 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
 /* a song's music video: always laid out (it keeps playing for the TV in the room), shown in the visualizer's place */
 #musicvideo { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000; z-index: 1; object-fit: contain;
   opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
@@ -248,6 +247,7 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; pointer-events: none; transition: opacity 0.5s;
   max-width: calc(100vw - 2rem); }
 .sc-chip.on { opacity: 1; pointer-events: auto; }
+.sc-chip.room-show { top: auto; bottom: max(1.4rem, env(safe-area-inset-bottom)); }
 .sc-chip[hidden] { display: none; }
 .sc-text { min-width: 0; margin-right: 0.6rem; }
 .sc-kicker { display: flex; align-items: center; gap: 0.8rem; color: var(--accent); font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase; }

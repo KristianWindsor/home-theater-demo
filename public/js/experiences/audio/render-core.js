@@ -90,16 +90,16 @@ export class Limiter {
 }
 
 /**
- * opts: { id, sr, speakers: { FL: { az, dist }, ... }, deviceRoles: [...], base (optional module base URL) }
+ * opts: { id, sr, speakers: { FL: { az, dist }, ... }, deviceRoles: [...], handoff (external outro fade) }
  * Returns { score, duration, frames, channels, render(n) -> Float32Array[] }
  */
-export async function createRenderer({ id, sr, speakers = {}, deviceRoles = ROLES }) {
+export async function createRenderer({ id, sr, speakers = {}, deviceRoles = ROLES, handoff = false }) {
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`bad experience id ${id}`);
   const scoreMod = await import(`../${id}/score.js`);
   const audioMod = await import(`../${id}/audio.js`);
   const score = scoreMod.compose();
   const studio = new Studio({ sr, speakers, duration: score.duration });
-  audioMod.default(studio, score);
+  audioMod.default(studio, score, { handoff });
   studio.prepare();
   const M = foldMatrix(deviceRoles);
   const D = deviceRoles.length;

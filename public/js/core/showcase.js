@@ -9,7 +9,7 @@ import { TVIntro } from './tvintro.js';
 
 const DEFAULT = {
   title: 'Play the showcase',
-  steps: [{ show: 'room-wakes-up', to: 54, title: 'Sound check' }],
+  steps: [{ show: 'awakening-showcase', title: 'Sound check' }],
   finale: { title: 'KW5.1', line: 'A Windsor home theater showcase', thanks: 'Thanks for watching' },
 };
 const FADE = 1.6; // seconds of fade at the end of a step that stops early
@@ -41,9 +41,14 @@ export function showcaseProgram(app) {
   const steps = [];
   for (const st of cfg.steps || []) {
     const r = [st, ...(st.or || [])].map(resolve).find(Boolean);
-    if (r) steps.push(r);
+    if (!r) continue;
+    const prev = steps.at(-1);
+    r.overlap = r.kind === 'video' && r.onTV && prev?.kind === 'show'
+      ? Math.max(0, Math.min(Number(r.overlap) || 0, prev.to - prev.from, r.end - r.start)) : 0;
+    r.playDelay = r.kind === 'video' && r.onTV ? Math.max(0, Number(r.playDelay) || 0) : 0;
+    steps.push(r);
   }
-  const length = steps.reduce((a, s) => a + (s.kind === 'show' ? s.to - s.from : s.end - s.start), 0);
+  const length = steps.reduce((a, s) => a + (s.kind === 'show' ? s.to - s.from : s.end - s.start) - s.overlap + s.playDelay, 0);
   return { title: cfg.title || DEFAULT.title, finale: { ...DEFAULT.finale, ...(cfg.finale || {}) }, steps, length };
 }
 
@@ -119,10 +124,12 @@ export class Showcase {
   }
 
   /** Whatever the current step left running: a show, the song (and its fade), the player (its own screen ends it). */
-  _teardown() {
+  _teardown(nextTVItem = null) {
     const app = this.app;
-    if (this.intro) this.intro.cancel();
-    this.intro = null;
+    if (this.intro && (this.intro.started || this.intro.item !== nextTVItem)) {
+      this.intro.cancel();
+      this.intro = null;
+    }
     if (this.run && app.experience === this.run) app.stopExperience();
     this.run = null;
     if (this.song) {
@@ -142,23 +149,27 @@ export class Showcase {
     return token === this.token;
   }
 
-  async _play(i) {
+  async _play(i, overlap = 0) {
     const app = this.app;
     const token = ++this.token;
     // where a show leaves the camera, for a trailer that starts on the TV to fly on from there
     const o = app.room.camOverride;
-    this.lastCam = o ? { eye: o.eye.slice(), target: o.target.slice(), fov: o.fov } : null;
-    this._teardown();
-    this.index = i;
+    this.lastCam = o ? {
+      eye: o.eye.slice(), target: o.target.slice(), fov: o.fov, lensShiftY: o.lensShiftY,
+      ambient: app.room.ambient,
+    } : null;
     const st = this._program.steps[i];
+    if (!overlap) this._teardown(st?.onTV ? st.item : null);
+    this.index = i;
     if (!st) return this._finale();
     [...this.dots.children].forEach((d, k) => d.classList.toggle('on', k <= i));
     this.capTitle.textContent = st.title || '';
     this.capLine.textContent = st.line || '';
-    this._showChip(5200);
+    this.chip.classList.toggle('room-show', st.kind === 'show');
+    if (!overlap) this._showChip(5200);
     if (st.kind === 'show') return this._playShow(st, token);
     if (st.kind === 'song') return this._playSong(st, token);
-    if (st.onTV) return this._playOnTV(st, token);
+    if (st.onTV) return this._playOnTV(st, token, overlap);
     // a stretch of a film or a cinema demo: the player plays [start, end] (or all of it) and calls next() at the end
     this._go(`/play/${st.item.id}`, `/play/${st.item.id}?t=${st.start}${st.whole ? '' : `&end=${st.end}`}&showcase=1`);
     return undefined;
@@ -166,17 +177,18 @@ export class Showcase {
 
   async _playShow(st, token) {
     const app = this.app;
-    // shows play in the room. One starts its camera from the current view: bring the view back to the whole room
-    // first, so its opening shows the speakers (not the TV, the couch, a speaker or a zoom)
+    // The showcase cut eases from the current camera itself. Other shows first
+    // return to the overview so their introductions show the speakers.
     if (!app.router.current || app.router.current.path !== '/') {
       this._go('/');
       // wait for the home screen: a show started before it's up would navigate there again, and the second remount
       // of home would stop the show
       if (!(await this._until(() => app.router.current && app.router.current.path === '/', token, 30))) return;
     }
-    if (!(await this._roomView(token))) return;
+    if (!st.def.startFromCurrentView && !(await this._roomView(token))) return;
     this.expected = '/';
-    const run = await app.runExperience(st.show);
+    const next = this._program.steps[this.index + 1];
+    const run = await app.runExperience(st.show, { handoff: !!next?.overlap });
     if (!run || token !== this.token) return;
     run.showcase = true;
     run.from = null; // a room show in the showcase stays in the room when it ends
@@ -184,14 +196,21 @@ export class Showcase {
     if (!(await this._until(() => run.state === 'playing' || run.state === 'error' || run.state === 'stopped', token))) return;
     if (run.state !== 'playing') return this.next();
     if (st.from > 0) run.seek(st.from);
-    if (!(await this._until(() => run.state === 'stopped' || run.state === 'ended' || (run.state === 'playing' && run.position >= st.to - FADE), token))) return;
+    if (next?.kind === 'video' && next.onTV) {
+      this.intro = new TVIntro(app, next.item);
+      this.intro.preload();
+    }
+    const lead = next?.overlap || FADE;
+    if (!(await this._until(() => run.state === 'stopped' || run.state === 'ended' || (run.state === 'playing' && run.position >= st.to - lead), token, 30))) return;
+    const remaining = st.to - run.position;
+    if (next?.overlap && run.state === 'playing' && remaining > 0) return this._play(this.index + 1, remaining);
     if (run.state === 'playing') await run.fadeOut(FADE);
     if (token !== this.token) return;
     this.next();
   }
 
   /** A trailer that starts on the TV in the room; the camera flies into it and the player takes over the video. */
-  async _playOnTV(st, token) {
+  async _playOnTV(st, token, overlap) {
     const app = this.app;
     if (!app.router.current || app.router.current.path !== '/') {
       this.lastCam = null;
@@ -200,16 +219,26 @@ export class Showcase {
     }
     this.expected = '/';
     const id = st.item.id;
-    const intro = new TVIntro(app, st.item, {
-      from: this.lastCam, start: st.start,
+    const run = this.run;
+    const intro = this.intro || new TVIntro(app, st.item);
+    this.intro = intro;
+    intro.start({
+      from: this.lastCam, start: st.start, end: st.whole ? Infinity : st.end, overlap,
+      playDelay: overlap ? st.playDelay : 0, // Next skips the scheduled entrance
+      outgoing: overlap && run === app.experience ? run : null,
+      onEnd: () => {
+        if (token === this.token && this.intro === intro) this.next();
+      },
       onDone: () => {
         if (token !== this.token || this.intro !== intro) return;
         this.intro = null;
+        if (run && run === app.experience) app.stopExperience();
+        this.run = null;
         this._go(`/play/${id}`, `/play/${id}?t=${st.start}${st.whole ? '' : `&end=${st.end}`}&showcase=1`);
       },
     });
-    this.intro = intro;
-    intro.start();
+    // TVIntro blends and releases the outgoing bus on actual media playback.
+    // A wall-clock fade here would drain the music while a trailer buffers.
   }
 
   /** The room camera on the whole room (the overview), gliding there if it isn't; resolves once it's there. */

@@ -14,6 +14,17 @@ export const EXPERIENCES = [
     listen: 'Each speaker gets a marble that bounces on every note it plays, named as it comes in, and the sub’s lands with a full-power 37 Hz drop',
     duration: 60,
     kind: 'room',
+    hidden: true, // retained as source material for the current arrangement
+  },
+  {
+    id: 'awakening-showcase',
+    title: 'Awakening',
+    check: 'Every speaker',
+    tagline: 'Five voices, one room, a powerful finish',
+    listen: 'Follow the melody from speaker to speaker, each named as it plays. Then the subwoofer takes the lead with a rising build and a deep 37 Hz drop.',
+    duration: 30,
+    kind: 'room',
+    startFromCurrentView: true,
   },
 ];
 

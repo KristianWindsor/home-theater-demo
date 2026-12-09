@@ -10,7 +10,7 @@ import { EXPERIENCES } from '../experiences/index.js';
 import { videoCard } from './movies.js';
 
 const ICONS = { 'channel-check': 'surround', 'lfe-sweep': 'sub', orbit: 'orbit' };
-const LEAD = 'room-wakes-up';
+const LEAD = 'awakening-showcase';
 
 function still(id, ic, duration) {
   const fallback = () => h('div', { class: 'still-fallback' }, icon(ic));

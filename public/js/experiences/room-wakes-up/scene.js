@@ -7,13 +7,9 @@ import { v3, m4 } from '../../gl/math.js';
 import { Curve, smoothstep, clamp, lerp, lastBefore, pulse, Rng } from '../core/timeline.js';
 import { DynBuffer, Spline, spriteProgram, rgbMul, rgbMix } from '../core/gfx.js';
 import { SPK } from './score.js';
-import { Marbles } from './marbles.js';
+import { Marbles, COLORS as COL } from './marbles.js';
 import { TVMetronome } from './tv.js';
 
-const COL = {
-  pluck: [1.0, 0.58, 0.2], glass: [0.4, 0.8, 1.0], box: [0.78, 0.48, 1.0], air: [0.36, 1.0, 0.66],
-  hum: [1.0, 0.76, 0.4], sub: [1.0, 0.2, 0.08], lead: [1.0, 0.9, 0.7], tick: [1.0, 0.86, 0.62], star: [0.75, 0.85, 1.0],
-};
 const ROLE_INST = { FL: 'pluck', FR: 'glass', SR: 'box', SL: 'air', FC: 'hum', C: 'hum', LFE: 'sub' };
 const THREADS = [['FL', 'FR', 0.5], ['FR', 'SR', 0.55], ['SR', 'SL', 0.55], ['SL', 'FL', 0.55], ['FL', 'SR', 0.95], ['FR', 'SL', 0.95], ['FC', 'FL', 0.35], ['FC', 'FR', 0.35]];
 const NPTS = 96;

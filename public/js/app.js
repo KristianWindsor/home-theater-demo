@@ -235,14 +235,10 @@ class App {
         this.room.setTVSource(tv, c.map((x) => x * (0.15 + 0.5 * v.frame.loud)));
         if (!this.demo && !this.experience) this.rig.setMode('music');
       } else if (this.tvIntro) {
-        // the showcase going into the cinema demos: the trailer on the TV, the camera flying in (core/tvintro.js)
+        // The trailer keeps playing on the TV as the camera moves into the screen.
         const intro = this.tvIntro;
-        intro.frame(dt); // (may hand over to the player, clearing this.tvIntro)
-        const fps = (intro.item.probe && intro.item.probe.video && intro.item.probe.video.fps) || 30;
-        // black until its first frame (not the wordmark card)
-        const tex = !intro.done && intro.video.readyState >= 2 ? this._videoTexture(intro.video, fps) : null;
-        this.room.setTVSource(intro.done ? null : tex || this._black(), [0.07, 0.075, 0.09]);
-        if (!this.demo && !this.experience) this.rig.setMode('movie');
+        intro.frame(); // may hand over to the player, clearing this.tvIntro
+        if (!intro.done) this.rig.setMode('hold');
       } else {
         this.room.setTVSource(null, [0.03, 0.045, 0.08]);
         if (!this.demo && !this.experience) this.rig.setMode('ambient');
@@ -490,7 +486,7 @@ class App {
 
   // ---------------------------------------------------------------- experiences
   /** Start a composed experience (see experiences/). Room experiences play on the home screen. */
-  async runExperience(id) {
+  async runExperience(id, { handoff = false } = {}) {
     const def = EXPERIENCE_BY_ID[id];
     if (!def) return null;
     if (!this.engine.ready) await this.enter();
@@ -500,6 +496,7 @@ class App {
     this.stopExperience();
     if (this.music.playing) this.music.pause();
     const run = new ExperienceRunner(this, id);
+    run.handoff = handoff;
     this.experience = run;
     this.hover = null;
     this.rig.script = (f) => run.light(f);
