@@ -234,6 +234,15 @@ class App {
         const c = v.state.chord || [0.2, 0.2, 0.3];
         this.room.setTVSource(tv, c.map((x) => x * (0.15 + 0.5 * v.frame.loud)));
         if (!this.demo && !this.experience) this.rig.setMode('music');
+      } else if (this.tvIntro) {
+        // the showcase going into the cinema demos: the trailer on the TV, the camera flying in (core/tvintro.js)
+        const intro = this.tvIntro;
+        intro.frame(dt); // (may hand over to the player, clearing this.tvIntro)
+        const fps = (intro.item.probe && intro.item.probe.video && intro.item.probe.video.fps) || 30;
+        // black until its first frame (not the wordmark card)
+        const tex = !intro.done && intro.video.readyState >= 2 ? this._videoTexture(intro.video, fps) : null;
+        this.room.setTVSource(intro.done ? null : tex || this._black(), [0.07, 0.075, 0.09]);
+        if (!this.demo && !this.experience) this.rig.setMode('movie');
       } else {
         this.room.setTVSource(null, [0.03, 0.045, 0.08]);
         if (!this.demo && !this.experience) this.rig.setMode('ambient');
@@ -249,6 +258,19 @@ class App {
     // video mode: nothing to draw on the canvas; keep the virtual lights in "bias" mode
     frameClock.last = null;
     this.rig.update(dt, null);
+  }
+
+  /** A 1x1 black texture (a TV that's on, waiting for its picture). */
+  _black() {
+    const gl = this.gl;
+    if (!this._blackTex) {
+      this._blackTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this._blackTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    }
+    return this._blackTex;
   }
 
   /** The music video's current frame as a texture (for the TV in the room), uploaded once per video frame. */
@@ -291,7 +313,7 @@ class App {
       const r = c.getBoundingClientRect();
       return [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)];
     };
-    const active = () => this.mode === 'room' && !this.experience && this.router.current && this.router.current.name === 'home';
+    const active = () => this.mode === 'room' && !this.experience && !this.tvIntro && this.router.current && this.router.current.name === 'home';
     c.addEventListener('pointerdown', (e) => {
       if (!active()) return;
       down = { x: e.clientX, y: e.clientY, moved: 0 };

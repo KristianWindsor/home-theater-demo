@@ -1,9 +1,11 @@
-// The showcase (click the TV in the room): a few minutes of everything in order, from
-// config/showcase.json: a sound check in the room first (Awakening, naming each speaker), a trailer, stretches of
-// films, songs with their video or the visualizer, then a closing card. Each step plays on its own screen (the room, the player, the visualizer, a full-screen show); a chip at
+// The showcase (the gold button on the home screen): a few minutes of everything in order, from
+// config/showcase.json: a sound check in the room first (Awakening, naming each speaker), trailers (the first
+// starting on the room's TV, the camera flying into it: core/tvintro.js), stretches of films, songs with their
+// video or the visualizer, then a closing card. Each step plays on its own screen (the room, the player, the visualizer, a full-screen show); a chip at
 // the top says where it is and offers Next and End. Going anywhere else (Back, a menu) ends it.
 import { h, icon } from './dom.js';
 import { EXPERIENCE_BY_ID } from '../experiences/index.js';
+import { TVIntro } from './tvintro.js';
 
 const DEFAULT = {
   title: 'Play the showcase',
@@ -43,13 +45,6 @@ export function showcaseProgram(app) {
   }
   const length = steps.reduce((a, s) => a + (s.kind === 'show' ? s.to - s.from : s.end - s.start), 0);
   return { title: cfg.title || DEFAULT.title, finale: { ...DEFAULT.finale, ...(cfg.finale || {}) }, steps, length };
-}
-
-/** "5 minutes", "1 minute", "45 seconds". */
-export function aboutLength(seconds) {
-  if (seconds < 90) return `${Math.max(10, Math.round(seconds / 5) * 5)} seconds`;
-  const m = Math.round(seconds / 60);
-  return `${m} minute${m === 1 ? '' : 's'}`;
 }
 
 export class Showcase {
@@ -126,6 +121,8 @@ export class Showcase {
   /** Whatever the current step left running: a show, the song (and its fade), the player (its own screen ends it). */
   _teardown() {
     const app = this.app;
+    if (this.intro) this.intro.cancel();
+    this.intro = null;
     if (this.run && app.experience === this.run) app.stopExperience();
     this.run = null;
     if (this.song) {
@@ -148,6 +145,9 @@ export class Showcase {
   async _play(i) {
     const app = this.app;
     const token = ++this.token;
+    // where a show leaves the camera, for a trailer that starts on the TV to fly on from there
+    const o = app.room.camOverride;
+    this.lastCam = o ? { eye: o.eye.slice(), target: o.target.slice(), fov: o.fov } : null;
     this._teardown();
     this.index = i;
     const st = this._program.steps[i];
@@ -158,6 +158,7 @@ export class Showcase {
     this._showChip(5200);
     if (st.kind === 'show') return this._playShow(st, token);
     if (st.kind === 'song') return this._playSong(st, token);
+    if (st.onTV) return this._playOnTV(st, token);
     // a stretch of a film or a cinema demo: the player plays [start, end] (or all of it) and calls next() at the end
     this._go(`/play/${st.item.id}`, `/play/${st.item.id}?t=${st.start}${st.whole ? '' : `&end=${st.end}`}&showcase=1`);
     return undefined;
@@ -187,6 +188,28 @@ export class Showcase {
     if (run.state === 'playing') await run.fadeOut(FADE);
     if (token !== this.token) return;
     this.next();
+  }
+
+  /** A trailer that starts on the TV in the room; the camera flies into it and the player takes over the video. */
+  async _playOnTV(st, token) {
+    const app = this.app;
+    if (!app.router.current || app.router.current.path !== '/') {
+      this.lastCam = null;
+      this._go('/');
+      if (!(await this._until(() => app.router.current && app.router.current.path === '/', token, 30))) return;
+    }
+    this.expected = '/';
+    const id = st.item.id;
+    const intro = new TVIntro(app, st.item, {
+      from: this.lastCam, start: st.start,
+      onDone: () => {
+        if (token !== this.token || this.intro !== intro) return;
+        this.intro = null;
+        this._go(`/play/${id}`, `/play/${id}?t=${st.start}${st.whole ? '' : `&end=${st.end}`}&showcase=1`);
+      },
+    });
+    this.intro = intro;
+    intro.start();
   }
 
   /** The room camera on the whole room (the overview), gliding there if it isn't; resolves once it's there. */

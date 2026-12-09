@@ -7,7 +7,7 @@ import { ctx } from '../core/context.js';
 import { focusFirst } from '../core/nav.js';
 import { settings } from '../core/settings.js';
 import { showTransport, showKey } from './transport.js';
-import { showcaseProgram, aboutLength } from '../core/showcase.js';
+import { showcaseProgram } from '../core/showcase.js';
 
 export function home(root) {
   const app = ctx.app;
@@ -22,9 +22,8 @@ export function home(root) {
   // the showcase leads, set apart from the pages; of the pages, the sound check comes first: it's what you do first
   const prog = showcaseProgram(app);
   const showcaseBtn = prog.steps.length
-    ? h('button', { class: 'dock-item dock-showcase', onclick: () => app.playShowcase(), 'data-autofocus': true, 'data-key': 'dock:showcase',
-      'aria-label': `${prog.title}, about ${aboutLength(prog.length)}` },
-    icon('play'), h('span', {}, prog.title), h('small', {}, aboutLength(prog.length)))
+    ? h('button', { class: 'dock-item dock-showcase', onclick: () => app.playShowcase(), 'data-autofocus': true, 'data-key': 'dock:showcase' },
+    icon('play'), h('span', {}, prog.title))
     : null;
   const dock = h('nav', { class: 'dock', 'aria-label': 'Explore' },
     showcaseBtn, showcaseBtn ? h('span', { class: 'dock-divider', 'aria-hidden': 'true' }) : null,
@@ -72,11 +71,17 @@ export function home(root) {
   let xpUnsub = [];
   let pillTimer = 0;
   let tp = null, tpRaf = 0;
+  // the showcase keeps it out of the way too, between its steps and while a trailer plays on the TV
+  let xpDark = false;
   const immersive = (on) => {
-    el.classList.toggle('immersive', on);
-    dock.inert = on; // hidden, so out of reach of the arrow keys too
-    corner.inert = on;
+    xpDark = on;
+    const dark = on || app.showcase.active || !!app.tvIntro;
+    el.classList.toggle('immersive', dark);
+    dock.inert = dark; // hidden, so out of reach of the arrow keys too
+    corner.inert = dark;
   };
+  unsubs.push(app.on('showcase', () => immersive(xpDark)));
+  unsubs.push(app.on('tvintro', () => immersive(xpDark)));
   const showPill = () => {
     const run = app.experience;
     if (!run || run.kind !== 'room' || app.showcase.active) return; // in the showcase its own chip does this

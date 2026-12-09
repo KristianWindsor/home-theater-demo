@@ -9,7 +9,8 @@
   row, past a thin line (Sound Check first), Settings is the gear in the corner, beside a chip that says what the
   speakers are getting (and leads to speaker setup).
 - **The showcase**: a few minutes of everything, in order (`config/showcase.json`): a sound check in the room,
-  a cinema trailer, a stretch of a film, a song in the visualizer, then a closing card. See
+  a trailer that starts on the room's TV before the camera flies into it, a second trailer, a stretch of a film,
+  a song in the visualizer, then a closing card. See
   [The showcase](#the-showcase).
 - **Sound Check**: is every speaker playing, and from the right place? It leads with *Awakening*, a sound check
   composed as music: each speaker plays its own part, with a marble that bounces on it for every note it plays,
@@ -167,18 +168,27 @@ name your copy to match. If its studio logos run longer or shorter, shift the ti
 
 ## The showcase
 
-A click on the TV in the room plays the showcase, `config/showcase.json`: a short evening in the theater with a
-beginning and an end. It opens with the sound check, so the first thing anyone sees is every speaker named as it
-plays. Out of the box: the first 54 seconds of *Awakening* (through the subwoofer's drop and the final chord), Dolby's
-*Amaze* trailer, the start of the Boonta Eve podrace from Star Wars: Episode I, Mannheim Steamroller's *Carol of
-the Bells* from the top in the visualizer, then a closing card. A chip
+*Play the showcase*, the gold button on the home screen, plays `config/showcase.json`: a short evening in the
+theater with a beginning and an end. It opens with the sound check, so the first thing anyone sees is every speaker
+named as it plays. Out of the box: the first 57 seconds of *Awakening* (through the subwoofer's drop, the final
+chord and the room folding back), THX's *Broadway*, Dolby's *Spheres*, the start of the Boonta Eve podrace from
+Star Wars: Episode I, Mannheim Steamroller's *Carol of the Bells* from the top in the visualizer, then a closing
+card.
+
+*Broadway* starts on the TV in the room (`"onTV": true`, `public/js/core/tvintro.js`): the lights go down, the
+camera settles in behind the couch to watch it for a couple of seconds, then slowly dollies in until the TV fills
+the view. Near the end of the push-in the real video fades in over the TV's screen, pinned to its corners, and
+opens out to the whole window. It's the player's own video element, already playing, so the player carries on
+with it: no reload, no seek, no gap in the sound. The push-in runs on the trailer's clock, so if the video stalls,
+the shot waits for it. A chip
 at the top shows where it is, with *Next* and *End*; going anywhere else ends it.
 
 Each step is a show (`"show": id` with `"from"`/`"to"` seconds), a stretch of a film or a cinema demo
 (`"movie"` / `"trailer"`: the file, `"start"`/`"end"`; no end plays to the end), or a stretch of a song (`"song"`:
 the file, `"start"`/`"end"`) in the visualizer, or with `"video": true` its music video. `"or"` lists stand-ins for
 when a file isn't in the library; a step with nothing available is skipped (a fresh install plays just the sound
-check). The TV's label in the room says how long it runs, from the steps.
+check). A trailer or film step with `"onTV": true` starts on the room's TV as above; its file has to be
+same-origin (trailers are) for its picture to be drawn on the TV.
 
 ## Sound check
 

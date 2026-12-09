@@ -248,6 +248,18 @@ export function player(root, arg, q) {
     idx = i;
     entry = pl.list[i];
     ending = false;
+    // the showcase flew into the room's TV with this already playing on it (core/tvintro.js): carry on, no reload
+    const handoff = app.tvHandoff;
+    app.tvHandoff = null;
+    if (handoff && handoff === entry.item.id && video.getAttribute('src') === entry.item.url && !video.paused) {
+      titleEl.textContent = filmTitle(entry.item);
+      sceneEl.textContent = sceneLine();
+      fade.style.transition = 'none';
+      fade.style.opacity = 0;
+      drawTimeline();
+      el.classList.add('idle'); // the controls stay away until the mouse moves
+      return;
+    }
     // the address bar follows what's playing, so a refresh or a shared link opens this scene
     const id = encodeURIComponent(entry.item.id);
     if (pl.reel) app.router.replaceQuiet(`/play/${id}?reel=${pl.reel}`);

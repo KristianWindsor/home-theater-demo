@@ -44,6 +44,7 @@ uniform vec4 uLDir[${MAX_LIGHTS}];   // xyz spot direction, w = cos(outer angle)
 uniform float uLRange[${MAX_LIGHTS}];
 uniform sampler2D uTex;
 uniform float uUseTex, uTexGain;
+uniform vec2 uTexFit; // the picture's size on the screen (1, 1 fills it; more than 1 letterboxes that way)
 uniform vec3 uGrid;      // infinite floor grid glow
 uniform vec2 uFade;      // infinite floor fade distances
 uniform vec4 uRib;       // wall ribs: rgb glow, a = spacing (0 = off)
@@ -148,7 +149,11 @@ void main() {
     vec3 fres = f0 + (1.0 - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
     col += uLCol[i] * att * (albedo * (1.0 - uMetal) * ndl + spec * fres * ndl);
   }
-  if (uUseTex > 0.5) col = pow(texture(uTex, vUV).rgb, vec3(2.2)) * uTexGain + col * 0.15;
+  if (uUseTex > 0.5) {
+    vec2 uv = (vUV - 0.5) * uTexFit + 0.5;
+    vec3 pic = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) ? texture(uTex, uv).rgb : vec3(0.0);
+    col = pow(pic, vec3(2.2)) * uTexGain + col * 0.15;
+  }
   col += uEmissive + extra;
   col += uHover * vec3(0.05, 0.08, 0.12) * (0.4 + pow(1.0 - max(dot(N, V), 0.0), 2.0) * 3.0);
   outColor = vec4(col, 1.0);
@@ -341,6 +346,7 @@ export class Room {
     this.shake = 0;
     this.tvSource = null; // external texture (visualizer) or null for the card
     this.tvColor = [0.05, 0.07, 0.12];
+    this.tvFit = [1, 1]; // the TV's picture letterboxed (see uTexFit)
     this.fixtures = [];
     this.lightLevels = {};
     this.cam = { theta: 0.42, phi: 0.5, radius: 8.0, target: [0, 0.8, -0.9] };
@@ -884,7 +890,7 @@ export class Room {
         uModel: node.model, uNormalMat: node.model === node._nmFor ? node.normal : (node.normal = m4.normalMatrix(node.model), node._nmFor = node.model, node.normal),
         uAlbedo: m.albedo, uRough: m.rough, uMetal: m.metal || 0, uEmissive: emissive, uPattern: m.pattern || 0,
         uHover: hoverId && (node.owner === hoverId || node.fixture === hoverId) ? 1 : 0,
-        uUseTex: node.screen ? 1 : 0, uTexGain: 1.6 * (this.tvGain ?? 1),
+        uUseTex: node.screen ? 1 : 0, uTexGain: 1.6 * (this.tvGain ?? 1), uTexFit: node.screen ? this.tvFit : [1, 1],
         uRib: node.wall || node.ceilingSide ? ribs : [0, 0, 0, 0],
       });
       node.mesh.draw();

@@ -1,9 +1,10 @@
 {
-  "_comment": "Play the showcase (click the TV in the room): a few minutes of everything, in order, starting with a sound check. A step is a show (\"show\": its id, playing \"from\"/\"to\" seconds), a stretch of a film or a cinema demo (\"movie\" / \"trailer\": the file, \"start\"/\"end\"; no end plays to the end), or a stretch of a song (\"song\": the file, \"start\"/\"end\"), in the visualizer or, with \"video\": true, its music video. \"or\" lists stand-ins for a step whose file isn't in the library; a step with nothing available is skipped. \"title\" and \"line\" are its caption. The finale card closes it.",
+  "_comment": "Play the showcase (the gold button on the home screen): a few minutes of everything, in order, starting with a sound check. A step is a show (\"show\": its id, playing \"from\"/\"to\" seconds), a stretch of a film or a cinema demo (\"movie\" / \"trailer\": the file, \"start\"/\"end\"; no end plays to the end), or a stretch of a song (\"song\": the file, \"start\"/\"end\"), in the visualizer or, with \"video\": true, its music video. A trailer or film step with \"onTV\": true starts on the TV in the room and the camera flies into it before it goes full screen (core/tvintro.js). \"or\" lists stand-ins for a step whose file isn't in the library; a step with nothing available is skipped. \"title\" and \"line\" are its caption. The finale card closes it.",
   "title": "Play the showcase",
   "steps": [
-    { "show": "room-wakes-up", "to": 54, "title": "Sound check", "line": "Awakening · a marble on every speaker, named as it comes in" },
-    { "trailer": "Dolby/Amaze.mp4", "title": "Dolby Atmos: Amaze", "line": "The trailer before the film" },
+    { "show": "room-wakes-up", "to": 57, "title": "Sound check", "line": "Awakening · a marble on every speaker, named as it comes in" },
+    { "trailer": "THX/Classics/Broadway.mp4", "onTV": true, "title": "THX: Broadway", "line": "The Audience is Listening · the original Deep Note" },
+    { "trailer": "Dolby/Spheres.mp4", "title": "Dolby: Spheres", "line": "The trailer before the film" },
     { "movie": "Star Wars Episode I - Boonta Eve Podrace (1999).mp4", "start": 0, "end": "2:52.55", "title": "Star Wars: Episode I", "line": "The Boonta Eve podrace",
       "or": [{ "movie": "Star Wars Episode I - The Phantom Menace (1999).mp4", "start": "0:58:57.45", "end": "1:01:50", "title": "Star Wars: Episode I", "line": "The Boonta Eve podrace" }] },
     { "song": "Mannheim_Steamroller_-_A_Fresh_Aire_Christmas_-_10_-_Carol_Of_The_Bells.flac", "start": 0, "end": 52.07, "title": "Carol of the Bells", "line": "Mannheim Steamroller · choreographed by the visualizer" }
