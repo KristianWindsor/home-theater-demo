@@ -177,8 +177,8 @@ As its heavy marble rises, the groove continues around the listener. The room ho
 rumbling tail toward THX's *Broadway*. The ensemble lands together on a final
 D-major chord at 27.45 seconds, then releases. The groove stays at full level through
 that landing; the ending uses the same instruments. The room stays intact.
-After the 30-second cut and *Broadway* come Dolby's *Spheres*, the start of the Boonta Eve podrace from
-Star Wars: Episode I, Mannheim Steamroller's *Carol of the Bells* in the visualizer, then a closing card.
+After the 30-second cut and *Broadway* come Dolby's *Spheres*, the garden fight from *Iron Man 2*,
+Mannheim Steamroller's *Carol of the Bells* in the visualizer, then a closing card.
 The Sound Check page plays the same 30-second *Awakening*, with a standalone release and a return to the page.
 
 Broadway buffers during the opening. From the current view, the camera eases into the showcase position

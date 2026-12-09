@@ -20,6 +20,13 @@
       "star": true,
       "description": "The whole duel without the film's cutaways, joined where the film cuts away: the hangar doors open on Maul, the floorless generator room and its catwalks, the red laser walls, Qui-Gon's fall, and Obi-Wan against Maul down to the reactor shaft."
     },
+    "Iron Man 2 - Garden Fight (2010).mp4": {
+      "film": "Iron Man 2 (2010).mp4",
+      "at": "1:45:39.283",
+      "title": "Garden fight",
+      "star": true,
+      "description": "Iron Man gets War Machine back on his feet, and the two fight Hammer's drones in the Expo garden."
+    },
     "Countdown Test Film (2026).mp4": {
       "title": "Countdown Test Film",
       "description": "Generated test film (scripts/make_test_media.py): the browser-ready copy with lossless FLAC 5.1.",
