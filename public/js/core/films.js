@@ -3,9 +3,13 @@
 // its clips together, in film order, whether or not the film itself is in the library.
 
 const base = (f) => String(f).split('/').pop();
+const shelfOrder = new Map([
+  ['The Dark Knight (2008).mp4', -1],
+  ['Iron Man 2 (2010).mp4', 1],
+]);
 
 /**
- * The movies as films, in library order: [{ key, title, year, film, clips, parts }]. film is the whole film's item
+ * The movies as films, in shelf order: [{ key, title, year, film, clips, parts }]. film is the whole film's item
  * (null when only clips of it are here). parts are what its row shows, in film order: { item, scene, i } for one of
  * the film's scenes (item is the film), { item, clip: true } for a clip (item is the clip).
  */
@@ -30,11 +34,17 @@ export function films(items) {
   }
   for (const g of out) {
     const parts = [];
-    if (g.film) (g.film.scenes || []).forEach((s, i) => { if (s.start !== null) parts.push({ item: g.film, scene: s, i, at: s.start }); });
+    if (g.film) (g.film.scenes || []).forEach((s, i) => {
+      if (s.start === null) return;
+      // Prefer the exported clip for the same cut. Keep the bookmark on the film for direct links and editing.
+      const exported = !s.highlight && s.end != null && g.clips.some((c) =>
+        c.title === s.title && c.at === s.start && Math.abs(c.duration - (s.end - s.start)) < 0.001);
+      if (!exported) parts.push({ item: g.film, scene: s, i, at: s.start });
+    });
     for (const c of g.clips) parts.push({ item: c, clip: true, at: c.at ?? Infinity });
     g.parts = parts.sort((a, b) => a.at - b.at);
   }
-  return out;
+  return out.sort((a, b) => (shelfOrder.get(a.key) || 0) - (shelfOrder.get(b.key) || 0));
 }
 
 /** The film an item belongs to (the film itself, or a clip of it). */

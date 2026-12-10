@@ -1,6 +1,27 @@
 {
   "_comment": "Curated metadata, keyed by file name (or path relative to the category folder). Times can be seconds or h:mm:ss. A long scene can carry a \"highlight\" ({ start, end, note }): a 2-3 minute cut inside it that its tile plays first, with the full sequence a button away. Scenes with \"start\": null show up as 'no time yet': play the movie, press B at the right moment and the time is filled in (E sets the end). Scene edits made in the app are saved to DATA_DIR/scenes.json and win over this file. A clip (a scene cut out of a film as its own file) names its film (\"film\": the film's file name) and where it starts in it (\"at\"): the app shows it among that film's scenes, in film order, even when the film itself isn't in the library.",
   "movies": {
+    "The Dark Knight - Opening Bank Heist (2008).mp4": {
+      "film": "The Dark Knight (2008).mp4",
+      "at": "0:00:53.136",
+      "title": "Opening bank heist",
+      "star": true,
+      "description": "The opening bass hit lands on the push toward the glass tower. The getaway bus joins the line of school buses as the sirens approach."
+    },
+    "The Dark Knight - Hong Kong Skyhook (2008).mp4": {
+      "film": "The Dark Knight (2008).mp4",
+      "at": "0:33:59.371",
+      "title": "Hong Kong skyhook",
+      "star": true,
+      "description": "From the rooftop above Hong Kong through Batman’s jump, the skyhook pickup and Lau’s delivery to Gordon."
+    },
+    "The Dark Knight - Batpod Chase and Truck Flip (2008).mp4": {
+      "film": "The Dark Knight (2008).mp4",
+      "at": "1:18:48.015",
+      "title": "Batpod chase and truck flip",
+      "star": true,
+      "description": "The Tumbler’s ejection warning opens the chase. The semi flips, and the Batpod swings off the wall as its engine falls quiet."
+    },
     "Star Wars Episode I - The Phantom Menace (1999).mp4": {
       "title": "Star Wars: Episode I – The Phantom Menace",
       "year": 1999,
