@@ -8,13 +8,6 @@ const ZOOM = 5;
 const FOV = 0.75;
 const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 
-/** { theta, phi, radius, target, fov } for an eye looking at a target. */
-function orbitOf(eye, target, fov) {
-  const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]];
-  const radius = Math.hypot(d[0], d[1], d[2]) || 1;
-  return { theta: Math.atan2(d[0], d[2]), phi: Math.asin(clamp(d[1] / radius, -1, 1)), radius, target: target.slice(), fov };
-}
-
 // ---------------------------------------------------------------- a CSS transform that pins a box to four points
 function adj(m) {
   return [m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4],
@@ -238,11 +231,11 @@ export class TVIntro {
     this._clearStyle();
     v.classList.add('on');
     this.app.tvHandoff = this.item.id; // the player adopts the playing video instead of loading it again
-    this._restoreRoom(false);
+    this._restoreRoom();
     if (this.onDone) this.onDone();
   }
 
-  /** Stopped part way (Next, End): the video stops and the camera glides back to the whole room. */
+  /** Stop the video and release the room when the intro is interrupted. */
   cancel() {
     if (this.done) return;
     const v = this.video;
@@ -251,7 +244,7 @@ export class TVIntro {
     v.pause();
     v.removeAttribute('src');
     v.load();
-    if (this.started) this._restoreRoom(true);
+    if (this.started) this._restoreRoom();
     else {
       this.events.abort();
       this.done = true;
@@ -267,12 +260,11 @@ export class TVIntro {
     for (const k of ['width', 'height', 'transform', 'opacity', 'clipPath']) v.style[k] = '';
   }
 
-  _restoreRoom(glide) {
+  _restoreRoom() {
     this.done = true;
     const app = this.app;
     const room = app.room;
-    const o = room.camOverride;
-    room.camOverride = null;
+    room.resetView();
     room.ambient = this.restoreAmbient;
     room.postOverride = this.restorePost;
     room.setShape(null);
@@ -280,19 +272,6 @@ export class TVIntro {
     room.tvFit = [1, 1];
     room.tvGain = 1;
     room.setTVSource(null, [0.03, 0.045, 0.08]);
-    if (glide && o) {
-      // from where the camera is now, back to the overview
-      const p = orbitOf(o.eye, o.target, FOV);
-      room.cam = { theta: p.theta, phi: p.phi, radius: p.radius, target: p.target };
-      room.goTo('overview', 1.6);
-    } else {
-      const ov = room.presets.overview;
-      room.cam = { ...ov, target: ov.target.slice() };
-      room.camT = undefined;
-      room.preset = 'overview';
-      room.idleBase = undefined;
-    }
-    room.lastInteract = room.time;
     if (app.tvIntro === this) app.tvIntro = null;
     app.emit('tvintro', false);
   }

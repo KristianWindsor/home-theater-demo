@@ -12,7 +12,6 @@ import { showcaseProgram } from '../core/showcase.js';
 export function home(root) {
   const app = ctx.app;
   app.setMode('room');
-  if (!app.room.preset || app.room.preset === 'tv') app.room.goTo('overview', 1.4);
   const unsubs = [];
   const tag = h('div', { class: 'room-tag', style: { opacity: 0 } });
   const banner = h('div', { class: 'demo-banner', style: { display: 'none' } });

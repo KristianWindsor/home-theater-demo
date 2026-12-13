@@ -50,7 +50,6 @@ function trailerCard(item, autofocus) {
 export function trailers(root) {
   const app = ctx.app;
   app.setMode('room');
-  app.room.goTo('couch', 1.6);
   const classics = app.library.items.filter((v) => isTrailer(v) && isClassic(v)).length;
   const section = (g, gi) => [
     g.name ? h('div', { class: 'section-title' }, g.name) : null,

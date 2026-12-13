@@ -107,12 +107,11 @@ function fixture(width = 1280, height = 720) {
   globalThis.document = { getElementById: () => video, createElement: () => new MediaStub() };
   globalThis.window = { innerWidth: width, innerHeight: height };
   const room = Object.assign(Object.create(Room.prototype), {
-    tv: { w: 2.2, h: 1.2375, y: 1.75, z: -3 }, shake: 0,
+    tv: { w: 2.2, h: 1.2375, y: 1.75, z: -3 }, time: 0, shake: 0,
     ambient: 1, shape: null, sky: { amount: 0, stars: 1, glow: [0, 0, 0] },
     cam: { theta: 0.3, phi: 0.4, radius: 8, target: [0, 1, -1] }, presets: { overview: { theta: 0.3, phi: 0.4, radius: 8, target: [0, 1, -1] } },
     setShape(shape) { this.shape = shape; },
     setTVSource(tex) { this.tvSource = tex; },
-    goTo(preset) { this.preset = preset; },
   });
   const app = { room, emit() {}, rig: { setMode(mode) { this.mode = mode; } },
     _videoTexture: () => 'texture', _black: () => 'black',
@@ -349,6 +348,7 @@ for (const [width, height] of [[1280, 720], [1920, 800], [720, 1280]]) {
 for (const action of ['cancel', 'error']) {
   const { intro, app, video, room, from } = fixture();
   let handedOff = false;
+  room.zoom(-2000);
   intro.start({ from, onDone: () => { handedOff = true; }, onEnd() {} });
   video.currentTime = 4;
   intro.frame();
@@ -359,6 +359,9 @@ for (const action of ['cancel', 'error']) {
   assert.equal(room.shape, null);
   assert.equal(room.sky.amount, 0);
   assert.equal(video.style.transform, '');
+  assert.deepEqual(room.cam, room.presets.overview);
+  assert.equal(room.camOverride, null);
+  assert.equal(room.camT, undefined, 'Returning from the TV intro must not queue a second zoom');
   if (action === 'cancel') {
     assert.equal(video.paused, true);
     assert.equal(video.getAttribute('src'), undefined);

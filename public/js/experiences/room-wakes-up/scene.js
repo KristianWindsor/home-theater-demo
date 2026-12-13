@@ -680,7 +680,7 @@ export class Scene {
   dispose() {
     const room = this.room;
     room.layers = room.layers.filter((l) => l !== this);
-    room.camOverride = null;
+    room.resetView();
     room.extraLights = [];
     room.postOverride = null;
     room.setShape(null);
@@ -691,13 +691,6 @@ export class Scene {
     room.setTVSource(null, [0.05, 0.07, 0.12]);
     room.shake = 0;
     for (const id in room.speakers) delete room.speakers[id].glowColor;
-    // hand the camera back exactly where the experience left it: the overview
-    const ov = room.presets.overview;
-    room.cam = { ...ov, target: ov.target.slice() };
-    room.camT = undefined;
-    room.preset = 'overview';
-    room.idleBase = undefined;
-    room.lastInteract = room.time;
     const gl = this.gl;
     for (const b of [this.ribbonBuf, this.rippleBuf, this.spriteBuf]) if (b) b.dispose();
     if (this.marbles) this.marbles.dispose();

@@ -44,6 +44,7 @@ uniform vec4 uLDir[${MAX_LIGHTS}];   // xyz spot direction, w = cos(outer angle)
 uniform float uLRange[${MAX_LIGHTS}];
 uniform sampler2D uTex;
 uniform float uUseTex, uTexGain;
+uniform bool uTitleCard;
 uniform vec2 uTexFit; // the picture's size on the screen (1, 1 fills it; more than 1 letterboxes that way)
 uniform vec3 uGrid;      // infinite floor grid glow
 uniform vec2 uFade;      // infinite floor fade distances
@@ -152,6 +153,11 @@ void main() {
   if (uUseTex > 0.5) {
     vec2 uv = (vUV - 0.5) * uTexFit + 0.5;
     vec3 pic = all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) ? texture(uTex, uv).rgb : vec3(0.0);
+    if (uTitleCard) {
+      float sx = uv.x - uv.y * 0.35 - fract(uTime * 0.06) * 1.8 + 0.4;
+      pic *= 0.85 + 0.15 * sin(uTime * 0.7);
+      pic += vec3(0.12, 0.16, 0.24) * exp(-sx * sx * 40.0) * 0.5;
+    }
     col = pow(pic, vec3(2.2)) * uTexGain + col * 0.15;
   }
   col += uEmissive + extra;
@@ -193,21 +199,6 @@ void main() {
   float r = length(vUV * 2.0 - 1.0);
   float a = exp(-r * r * uFalloff) * (1.0 - smoothstep(0.85, 1.0, r));
   outColor = vec4(uColor * a, 1.0);
-}`;
-
-const TV_FS = `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 outColor;
-uniform sampler2D uCard;
-uniform float uTime;
-void main() {
-  vec3 c = texture(uCard, vUv).rgb;
-  float sx = (vUv.x - vUv.y * 0.35) - fract(uTime * 0.06) * 1.8 + 0.4;
-  float sweep = exp(-sx * sx * 40.0);
-  c *= 0.85 + 0.15 * sin(uTime * 0.7);
-  c += vec3(0.12, 0.16, 0.24) * sweep * 0.5;
-  outColor = vec4(c, 1.0);
 }`;
 
 const SKY_FS = `#version 300 es
@@ -324,12 +315,11 @@ export class Room {
     this.std = new Program(gl, STD_VS, STD_FS, 'room-std');
     this.shadowProg = new Program(gl, STD_VS, SHADOW_FS, 'room-shadow');
     this.glowProg = new Program(gl, GLOW_VS, GLOW_FS, 'room-glow');
-    this.tvProg = new Program(gl, FULLSCREEN_VS, TV_FS, 'room-tv');
     this.skyProg = new Program(gl, FULLSCREEN_VS, SKY_FS, 'room-sky');
     this.post = new Post(gl);
     this.target = new Target(gl, 4, 4, { hdr: true, depth: true });
     this.res = new Resolution('room', { high: { maxW: 1920 }, medium: { maxW: 1600 }, low: { maxW: 1280 } });
-    this.tvTarget = new Target(gl, 640, 360, { hdr: false });
+    this.maxCardWidth = Math.min(3840, caps.maxTex);
     this.cardTex = gl.createTexture();
     this.meshCache = new Map();
     this.nodes = [];
@@ -349,10 +339,6 @@ export class Room {
     this.tvFit = [1, 1]; // the TV's picture letterboxed (see uTexFit)
     this.fixtures = [];
     this.lightLevels = {};
-    this.cam = { theta: 0.42, phi: 0.5, radius: 8.0, target: [0, 0.8, -0.9] };
-    this.camGoal = { ...this.cam, target: this.cam.target.slice() };
-    this.presets = {};
-    this.lastInteract = -1e9;
     // hooks for experiences that take over the room (see experiences/room-wakes-up/scene.js)
     this.camOverride = null;   // { eye, target, fov }
     this.extraLights = [];     // [{ pos, col, dir, cos, range }]
@@ -463,8 +449,7 @@ export class Room {
       wide: { theta: -0.75, phi: 0.75, radius: 9.5 * zoom, target: [0, 0.5, midZ + 0.2] },
       top: { theta: 0.0, phi: 1.25, radius: 9 * zoom, target: [0, 0, midZ + 0.1] },
     };
-    this.cam = { ...this.presets.overview, target: this.presets.overview.target.slice() };
-    this.camGoal = { ...this.cam, target: this.cam.target.slice() };
+    this.resetView();
   }
 
   /**
@@ -576,12 +561,21 @@ export class Room {
     this.setCard('KW5.1', 'A Windsor home theater showcase');
   }
 
-  /** Draw a title card for the TV (idle screen, demo names). */
+  /** The title card for the TV (idle screen, demo names). */
   setCard(title, subtitle = '') {
+    this.card = { title, subtitle, width: 0 };
+  }
+
+  /** Rasterize the lettering once per card and resolution tier, up to 4K. */
+  _cardTexture(outputWidth) {
+    const width = Math.min(this.maxCardWidth, 1024 * Math.max(1, Math.ceil(outputWidth / 1024)));
+    if (this.card.width === width) return this.cardTex;
+    const scale = width / 1024;
     const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 576;
+    c.width = width;
+    c.height = Math.round(576 * scale);
     const g = c.getContext('2d');
+    g.scale(scale, scale);
     const grd = g.createRadialGradient(512, 300, 40, 512, 300, 620);
     grd.addColorStop(0, '#16233d');
     grd.addColorStop(0.6, '#070b14');
@@ -591,27 +585,42 @@ export class Room {
     g.fillStyle = '#e8eefc';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '300 88px "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
-    const spaced = title.split('').join(String.fromCharCode(8202));
-    g.fillText(spaced, 512, 262);
+    g.font = '400 88px "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
+    const spaced = this.card.title.split('').join(String.fromCharCode(8202));
+    g.fillText(spaced, 512, 262, 960);
     g.fillStyle = 'rgba(160, 185, 230, 0.55)';
     g.fillRect(452, 330, 120, 2);
-    g.font = '400 30px "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
-    g.fillText(subtitle.toUpperCase(), 512, 380);
+    g.fillStyle = '#b8cbed';
+    g.font = '600 36px "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.fillText(this.card.subtitle.toUpperCase(), 512, 380, 960);
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.cardTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.card.width = width;
+    return this.cardTex;
   }
 
   /** Show an external texture (the visualizer) on the TV, or null for the title card. */
   setTVSource(tex, color = null) {
     this.tvSource = tex;
     if (color) this.tvColor = color;
+  }
+
+  /** Set the overview immediately at startup and when a show releases the camera. */
+  resetView() {
+    const p = this.presets.overview;
+    this.cam = { ...p, target: p.target.slice() };
+    this.camOverride = null;
+    this.camT = undefined;
+    this.preset = 'overview';
+    this.idleBase = undefined;
+    this.lastInteract = this.time;
   }
 
   goTo(name, seconds = 1.6) {
@@ -829,18 +838,8 @@ export class Room {
     return L.slice(0, MAX_LIGHTS);
   }
 
-  _renderTV(viz) {
-    const gl = this.gl;
-    if (this.tvSource) return this.tvSource;
-    this.tvTarget.bind();
-    this.tvProg.use().tex('uCard', this.cardTex).set('uTime', this.time);
-    drawFullscreen(gl);
-    return this.tvTarget.tex;
-  }
-
   render(w, h, fixtures, hoverId = null) {
     const gl = this.gl;
-    const tvTex = this._renderTV();
     const r = this.res.size(w, h);
     this.target.resize(r.w, r.h);
     this.target.bind();
@@ -878,12 +877,12 @@ export class Room {
     const skyAmb = this.sky.amount * 0.6; // moonlight once the room is open to the sky
     const P = this.std.use();
     P.setAll({
-      uViewProj: vp, uCam: eye, uLightCount: n, uLPos: lp, uLCol: lc, uLDir: ld, uLRange: lr, uTime: this.time,
+      uViewProj: vp, uCam: eye, uLightCount: n, uLPos: lp, uLCol: lc, uLDir: ld, uLRange: lr, uTime: this.time, uTitleCard: !this.tvSource,
       uAmbSky: [0.014 * amb + 0.02 * skyAmb, 0.016 * amb + 0.026 * skyAmb, 0.024 * amb + 0.05 * skyAmb], uAmbGround: [0.006 * amb, 0.005 * amb, 0.005 * amb],
       uGrid: [0.025, 0.045, 0.085].map((v) => v * (this.groundGlow || 0)), uFade: [8, 45],
     });
     const ribs = this.ribs ? [...this.ribs, this.ribSpacing] : [0, 0, 0, 0];
-    P.tex('uTex', tvTex); // every draw samples a valid texture (never the target we render into)
+    P.tex('uTex', this.tvSource || this._cardTexture(w));
     for (const node of this.nodes) {
       if (node.hidden) continue;
       const m = node.mat;

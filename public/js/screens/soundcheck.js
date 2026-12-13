@@ -59,7 +59,6 @@ const section = (title, sub) => h('div', { class: 'section-head' }, h('div', { c
 export function soundCheck(root) {
   const app = ctx.app;
   app.setMode('room');
-  app.room.goTo('overview', 1.4);
   const files = app.library.items.filter((i) => i.category === 'demos');
   const vids = files.filter((i) => i.kind === 'video');
   const auds = files.filter((i) => i.kind === 'audio');

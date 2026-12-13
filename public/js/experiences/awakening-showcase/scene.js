@@ -141,7 +141,7 @@ export class Scene {
     this.rings?.dispose();
     this.halos?.dispose();
     for (const sp of Object.values(room.speakers)) delete sp.glowColor;
-    room.camOverride = null;
+    room.resetView();
     room.postOverride = this.roomState.post;
     room.setShape(null);
     room.sky.amount = 0;

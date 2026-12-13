@@ -30,7 +30,6 @@ export function coverEl(item, cls = 'cover-art') {
 export function music(root) {
   const app = ctx.app;
   app.setMode('room');
-  app.room.goTo('wide', 1.6);
   const tracks = app.library.items.filter((i) => i.category === 'music');
   const albums = new Map();
   for (const t of tracks) {

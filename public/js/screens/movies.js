@@ -97,7 +97,6 @@ function shelf(g, { autofocus = false, observers }) {
 export function movies(root) {
   const app = ctx.app;
   app.setMode('room');
-  app.room.goTo('couch', 1.6);
   const vids = films(app.library.items);
   const observers = [];
   const el = h('div', { class: 'screen scrim' },

@@ -75,7 +75,6 @@ class App {
     window.addEventListener('resize', () => this._resize());
     await this.refreshLibrary(true);
     this.room = new Room(this.gl, this.caps, this.library.room || FALLBACK_ROOM);
-    this.room.goTo('overview', 0.01);
     this.rig = new LightRig();
     this.rig.setFixtures(this.room.fixtures);
     this.engine = new AudioEngine(settings);
@@ -555,6 +554,7 @@ class App {
     this.demo = null;
     this.room.setOrb(null);
     this.room.setIdleCard();
+    this.room.resetView();
     for (const id in this.room.speakers) this.room.setActivity(id, 0);
     this.emit('demo', null);
   }
