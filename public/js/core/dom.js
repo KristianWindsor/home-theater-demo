@@ -77,31 +77,6 @@ export function fmtTime(s, forceHours = false) {
   return hh || forceHours ? `${hh}:${pad(mm)}:${pad(ss)}` : `${mm}:${pad(ss)}`;
 }
 
-export function fmtTimePrecise(s) {
-  if (s === null || s === undefined || !Number.isFinite(s)) return '';
-  const base = fmtTime(s, s >= 3600);
-  const tenth = Math.floor((s % 1) * 10);
-  return tenth ? `${base}.${tenth}` : base;
-}
-
-export function parseTime(v) {
-  if (v === null || v === undefined || String(v).trim() === '') return null;
-  const parts = String(v).trim().split(':').map(Number);
-  if (parts.some((p) => !Number.isFinite(p) || p < 0)) return NaN;
-  return parts.reduce((a, p) => a * 60 + p, 0);
-}
-
-export function fmtBytes(n) {
-  if (!n) return '';
-  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let i = 0;
-  while (n >= 1024 && i < u.length - 1) {
-    n /= 1024;
-    i++;
-  }
-  return `${n.toFixed(n >= 100 || i === 0 ? 0 : 1)} ${u[i]}`;
-}
-
 export function toast(msg, kind = '', ms = 4500) {
   const host = document.getElementById('toasts');
   const t = h('div', { class: `toast ${kind}` }, msg);

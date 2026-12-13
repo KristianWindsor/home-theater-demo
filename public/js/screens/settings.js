@@ -41,7 +41,7 @@ export function settingsScreen(root, arg, query) {
     h('h3', {}, 'Speakers & setup'),
     row('Output', eng.ready ? `${eng.channels} channels reported by the browser` : 'Starts after the first click',
       h('span', { class: `badge ${eng.ready && eng.channels >= 6 ? 'ok' : 'warn'}` }, eng.ready ? eng.layoutName : 'not started')),
-    eng.ready && eng.channels < 6 && !TOUCH_ONLY ? h('div', { class: 'help' }, 'Per-speaker sounds need the OS playback device set to 5.1 (Windows: Sound settings → the HDMI/receiver device → Configure → 5.1). Reload the page afterwards. Movies are unaffected: they always play their own channels.') : null,
+    eng.ready && eng.channels < 6 && !TOUCH_ONLY ? h('div', { class: 'help' }, 'Per-speaker sounds need the OS playback device set to 5.1 (Windows: Sound settings → the HDMI/receiver device → Configure → 5.1). Reload the page afterwards. Video files play their own channels.') : null,
     h('div', { class: 'speaker-grid' }, speakers.map((s) => h('button', { class: 'btn', onclick: () => {
       if (!app.synth) return toast('Click Enter first.', 'warn');
       app.synth.play(s.role, s.role === 'LFE' ? 'lfeRumble' : 'pinkBurst', { dur: 1.5 });
@@ -127,7 +127,7 @@ export function settingsScreen(root, arg, query) {
     row('Stereo music on all speakers', 'Upmixes stereo to 5.1 (center anchor, ambience to the surrounds, bass to the sub). Off plays stereo exactly as mastered; surround music always plays as mastered.',
       toggle('upmix')),
     row('Fade scenes in and out', '', toggle('sceneFades')),
-    row('When a scene ends', '', seg('sceneEnd', [['stop', 'Stop'], ['next', 'Next scene'], ['continue', 'Keep playing']])),
+    row('When a scene ends', '', seg('sceneEnd', [['stop', 'Stop'], ['next', 'Next scene']])),
   );
 
   const status = h('div', { class: 'help' });
@@ -135,7 +135,7 @@ export function settingsScreen(root, arg, query) {
     try {
       const lib = app.library;
       const a = (lib.server && lib.server.analysis) || {};
-      const counts = ['movies', 'trailers', 'demos', 'music'].map((c) => `${lib.items.filter((i) => i.category === c).length} ${c}`).join(' · ');
+      const counts = ['movies', 'trailers', 'demos', 'music'].map((c) => `${lib.items.filter((i) => i.category === c).length} ${c === 'movies' ? 'scenes' : c}`).join(' · ');
       const ready = lib.items.filter((i) => i.kind === 'audio' && i.analysis && i.analysis.status === 'ready').length;
       const audio = lib.items.filter((i) => i.kind === 'audio').length;
       status.textContent = `${counts}. ${ready}/${audio} tracks choreographed${a.queued ? `, ${a.queued} queued` : ''}${a.failed ? `, ${a.failed} failed` : ''}. Server v${lib.server ? lib.server.version : '?'}.`;

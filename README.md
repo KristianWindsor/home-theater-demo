@@ -9,7 +9,7 @@
   row, past a thin line (Sound Check first), Settings is the gear in the corner, beside a chip that says what the
   speakers are getting (and leads to speaker setup).
 - **The showcase**: a few minutes of everything, in order (`config/showcase.json`): a sound check in the room,
-  a trailer that starts on the room's TV before the camera flies into it, a second trailer, a stretch of a film,
+  a trailer that starts on the room's TV before the camera flies into it, a second trailer, a movie scene,
   a song in the visualizer, then a closing card. See
   [The showcase](#the-showcase).
 - **Sound Check**: is every speaker playing, and from the right place? It leads with *Awakening*, a sound check
@@ -24,11 +24,8 @@
   restart, previous/next chapter, a timeline you can click or drag along. See [Sound check](#sound-check).
 - **Cinema Demos**: the Dolby, DTS and THX trailers that play before a film in the cinema, one section per
   brand. *Play all* runs them back to back.
-- **Movie Scenes**: MKV/MP4 library with **curated scene lists** you jump straight to, one row of scenes per film,
-  scene fades. A long scene can have a **highlight**, a 2–3 minute cut its tile plays first (the podrace start
-  rather than all 15 minutes), with the **full sequence** a button away. The player's timeline spans the clip
-  playing, so it's easy to scrub; **T** switches it to the whole film. Mark scenes while watching with **B**
-  (start) and **E** (end).
+- **Movie Scenes** plays standalone scene files, grouped by film. Select a scene to play it from the beginning,
+  or choose **Play all scenes** on a shelf. The player shows elapsed time and duration for the current file.
 - **Music visualizer**: each song is analyzed once (beats, downbeats, drums, harmony, key, sections, builds,
   drops). The visuals are then **choreographed for the whole song**, like a pre-programmed light show, and
   rendered live in WebGL with the live spectrum layered on top. Unanalyzed tracks react live until their analysis
@@ -50,7 +47,7 @@ docker compose up -d --build                    # http://<server>:8080
 ```
 
 No files yet? Generate original test media (a 124 BPM track with builds and drops, an ambient track,
-a 5.1 channel-ID video, and a "Blu-ray style" test film with a TrueHD track plus its browser-ready copy):
+a 5.1 channel-ID video, and a 30-second fly-around scene with lossless 5.1 audio):
 
 ```bash
 python3 scripts/make_test_media.py media        # needs python3, numpy, scipy, ffmpeg on the host
@@ -81,7 +78,7 @@ where quality is decided.
   frames stay on time at the display's refresh rate, down when they don't. Turn on the **Performance overlay** there
   to see, on the real machine, the rendered resolution, frame times, dropped video frames and the GPU in use.
 - **HDR**: HEVC/HDR10 plays in Chrome/Edge on Windows with a GPU that decodes HEVC; turn on HDR in Windows
-  display settings. The movie page tells you when a file can't play in the current browser and why.
+  display settings. The scene shelf shows codec compatibility badges, and the player explains playback problems.
 - **Streaming over the internet**: files are sent byte-for-byte (no transcoding), so a 4K remux needs its full
   bitrate (often 50–80 Mbps, peaks higher) from your server's upload. A 1080p remux needs roughly 25–40 Mbps.
 
@@ -90,7 +87,7 @@ where quality is decided.
 ```
 media/
   demos/    demo clips (video) or surround music demos (audio, plays with the visualizer)
-  movies/   films, MKV or MP4 (sub-folders fine). Optional poster: same name .jpg, or poster.jpg in the folder
+  movies/   one video file per movie scene, listed in config/catalog.json (subfolders are fine)
   music/    any common audio format, one folder per album works best; cover.jpg/folder.jpg or embedded art.
             A video with the same name as a song ("My Girls.opus" + "My Girls.webm") is its music video
   trailers/ Dolby/DTS/THX trailers (video), one folder per brand (trailers/Dolby/Spheres.mp4). Optional poster:
@@ -103,22 +100,18 @@ media/
             public/js/screens/formattest.js (FLAC 2.0 … 7.1, PCM, AAC, Dolby Digital (Plus), DTS, TrueHD)
 ```
 
-New files show up automatically (the library rescans every couple of minutes, or *Settings → Rescan*).
+`docker-compose.yml` mounts `./media` into the container. The library picks up new media on its next scan,
+every couple of minutes or when you choose *Settings → Rescan*.
 Music is analyzed in the background, about 5–15 s per song on a modest CPU, one at a time by default.
 
-> **Volume, not image.** `docker-compose.yml` mounts `./media` into the container. Copying a movie library
-> into the image makes every build push tens or hundreds of GB of layers; with a mount, adding a film is just
-> copying a file. If you really want a self-contained image, add `COPY media/ /media/` to a derived Dockerfile
-> and add `!media` to `.dockerignore`.
+## Preparing scene files for browser playback
 
-## Making movies browser-playable (losslessly)
-
-Most Blu-ray/UHD rips have TrueHD or DTS-HD MA as the default audio track, which no browser decodes (the
-picture would play silently). One pass fixes it:
+Start with a file already cut to the scene you want to show. A scene exported from a Blu-ray/UHD source may
+carry TrueHD or DTS-HD MA audio. To make a browser-playable copy:
 
 ```bash
-python3 scripts/prepare_media.py "/rips/The Dark Knight (2008).mkv" -o media/movies --verify
-python3 scripts/prepare_media.py /rips -o media/movies          # a whole folder
+python3 scripts/prepare_media.py "/clips/The Dark Knight - Opening Bank Heist (2008).mkv" -o media/movies --verify
+python3 scripts/prepare_media.py /clips -o media/movies          # a folder of scene files
 ```
 
 It copies the **video bit-for-bit** (HDR metadata included), picks the best audio track (lossless over lossy,
@@ -131,40 +124,27 @@ AC-3/E-AC-3 as-is, only Edge/Safari play those), `--dry-run`.
 
 ## Scenes
 
-Scenes live in `config/catalog.json`, keyed by file name:
+Each file plays as one scene. Place the clip in `media/movies/` (or under `movies/` in the bucket) and add
+an entry to the `movies` section of `config/catalog.json` with the source film’s title in `film`.
 
 ```json
-"The Dark Knight (2008).mp4": {
-  "title": "The Dark Knight",
-  "scenes": [
-    { "title": "Opening bank heist", "start": "0:00:45", "end": "0:06:10", "star": true },
-    { "title": "Armored truck chase and the Batpod", "start": null }
-  ]
+{
+  "movies": {
+    "The Dark Knight - Opening Bank Heist (2008).mp4": {
+      "film": "The Dark Knight",
+      "year": 2008,
+      "title": "Opening bank heist",
+      "at": "0:00:53.136",
+      "star": true
+    }
+  }
 }
 ```
 
-- `start`/`end` take seconds or `h:mm:ss(.s)`. No `end` = play to the end of the film.
-- A scene with `"start": null` appears as *no time yet*. Play the film, press **B** at the moment it starts
-  (the name is pre-filled) and **E** where it ends. That's the quickest way to build a scene list.
-- Scenes edited in the app (B/E in the player, or *Edit scenes* on a movie page) are saved on the server in
-  `DATA_DIR/scenes.json` and override the catalog. *Revert to catalog* undoes that.
-- Movie Scenes has a row of scenes per film; starred scenes (`"star": true`, or the star in *Edit scenes*)
-  are the highlights of each row. Click one to play just that scene. A movie's page lists all of its scenes
-  and has *Play all* to run them back to back.
-- A long scene can carry a `"highlight"`, a short cut inside it:
-  `"highlight": { "start": "0:58:56", "end": "1:01:50", "note": "\"Start your engines\"..." }`. Its tile plays the
-  highlight (and shows its length), the player has **Full sequence** to carry on into the whole scene, and
-  *Play all* plays the highlights. The shipped highlights were picked from the soundtrack (where the subwoofer,
-  the surrounds and the loudness are busiest), with their ends on cuts and outside lines of dialogue.
-- A scene can also be its own file, a **clip** cut out of the film, so the whole film needn't be hosted. Its
-  entry names the film and where in it the clip starts:
-  `"Star Wars Episode I - Duel of the Fates (1999).mp4": { "film": "Star Wars Episode I - The Phantom Menace (1999).mp4", "at": "1:50:25.62", "title": "Duel of the Fates", "star": true }`.
-  Clips show up among their film's scenes, in film order (on the shelf, the movie page, *Play all* and N/P),
-  whether or not the film itself is in the library.
-- MKV chapters are listed too, so you can jump around before you've curated anything.
-
-The shipped catalog has a frame-checked scene list for The Dark Knight, keyed `The Dark Knight (2008).mp4`:
-name your copy to match. If its studio logos run longer or shorter, shift the times (or fix them with B/E).
+The key is the scene filename or its path relative to `movies/`. The film title and year group the scenes on
+a shelf. Optional `at` gives the scene’s original position in seconds or `h:mm:ss` for ordering. Playback starts
+at zero in the scene file and ends at its last frame. Scenes without `at` follow in filename order. Use `title`
+for the tile label, `description` for a note, and `star` to mark a favorite.
 
 ## The showcase
 
@@ -193,11 +173,11 @@ they follow the trailer's clock, so buffering holds their progress. The player c
 on with the same video element. The showcase
 chip offers *Next* and *End*.
 
-Each step is a show (`"show": id` with `"from"`/`"to"` seconds), a stretch of a film or a cinema demo
-(`"movie"` / `"trailer"`: the file, `"start"`/`"end"`; no end plays to the end), or a stretch of a song (`"song"`:
+Each step is a show (`"show": id` with `"from"`/`"to"` seconds), a scene file or a cinema demo
+(`"scene"` / `"trailer"` with the filename and optional file-relative `"start"` and `"end"`), or a stretch of a song (`"song"`:
 the file, `"start"`/`"end"`) in the visualizer, or with `"video": true` its music video. `"or"` lists stand-ins for
 when a file isn't in the library; a step with nothing available is skipped (a fresh install plays just the sound
-check). A trailer or film step with `"onTV": true` starts on the room's TV as above; its file has to be
+check). A trailer or scene step with `"onTV": true` starts on the room's TV as above; its file has to be
 same-origin (trailers are) for its picture to be drawn on the TV.
 
 ## Sound check
@@ -357,7 +337,7 @@ it), and which Hue light sits behind what. Edit it to match the real room; the s
 | Where | Keys |
 |---|---|
 | Everywhere | Arrows move between buttons, Enter selects, Esc/Backspace goes back |
-| Player | Space/K play-pause · ←/→ ±10 s (Shift ±60) · N/P next/previous scene · T timeline: this clip / whole film · B mark scene start · E mark scene end · F fullscreen · +/− volume |
+| Player | Space/K play-pause · ←/→ ±10 s (Shift ±60) · N/P next/previous scene · F fullscreen · +/− volume |
 | Visualizer | see above |
 | Home | 1–6 speakers · C couch |
 | Showcase | Next / End in the chip at the top (arrow keys reach it) · Esc or Back ends it |
@@ -369,18 +349,17 @@ it), and which Hue light sits behind what. Edit it to match the real room; the s
 |---|---|---|
 | `PORT` | 8080 | |
 | `MEDIA_DIR` | `/media` | `demos/`, `movies/`, `music/`, `trailers/` |
-| `DATA_DIR` | `/data` | scores, thumbnails, covers, FLAC fallbacks, scene edits |
+| `DATA_DIR` | `/data` | scores, thumbnails, covers, FLAC fallbacks |
 | `CONFIG_DIR` | `/app/config` | `catalog.json`, `room.json` |
 | `ANALYZE_ON_START` | `true` | analyze new music in the background |
 | `ANALYZER_CONCURRENCY` | 1 | songs analyzed in parallel |
 | `RESCAN_SECONDS` | 120 | library freshness when the app asks for it |
 | `THUMB_CONCURRENCY` | 2 | parallel ffmpeg thumbnail jobs |
-| `ALLOW_SCENE_EDITS` | `true` | set `false` to make scene lists read-only |
 | `PYTHON`, `FFMPEG`, `FFPROBE` | from `PATH` | tool locations when running outside Docker |
-| `MEDIA_BUCKET` | | read movies from this S3 bucket (`movies/…`) instead of `MEDIA_DIR/movies`; needs `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with `s3:ListBucket` and `s3:GetObject` |
+| `MEDIA_BUCKET` | | read scene files from this S3 bucket (`movies/…`) instead of `MEDIA_DIR/movies`; needs `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` with `s3:ListBucket` and `s3:GetObject` |
 | `MEDIA_BUCKET_REGION` | `AWS_REGION` or `us-east-1` | the bucket's region |
-| `MEDIA_CDN_URL`, `MEDIA_CDN_KEY_PAIR_ID`, `MEDIA_CDN_PRIVATE_KEY` | | play bucket movies through CloudFront signed URLs (CloudFront domain, public key ID, the private key PEM itself); without them the browser gets presigned S3 links |
-| `MEDIA_LINK_HOURS` | 12 | how long a movie link handed to the browser stays valid |
+| `MEDIA_CDN_URL`, `MEDIA_CDN_KEY_PAIR_ID`, `MEDIA_CDN_PRIVATE_KEY` | | play bucket scene files through CloudFront signed URLs (CloudFront domain, public key ID, the private key PEM itself); without them the browser gets presigned S3 links |
+| `MEDIA_LINK_HOURS` | 12 | how long a scene link handed to the browser stays valid |
 
 Audio files browsers can't decode (ALAC, AIFF, WMA, APE, DSD, DTS/TrueHD music…) are converted once to a
 lossless FLAC copy in `DATA_DIR/compat` the first time they're played.
@@ -404,20 +383,21 @@ changes under `k8s/` are applied by hand with `kubectl apply -f k8s/`.
 Media isn't in git or the image. It lives in the private S3 bucket `kwk8s-home-theater-files`, laid out like
 `media/` (`demos/`, `movies/`, `music/`, `trailers/`).
 
-- **Movies never touch the server.** The app lists and probes them in the bucket, and the browser plays them from
+- **Movie scenes** stream from the bucket. The app probes cataloged clips there, and the browser plays them from
   CloudFront (`https://home-theater-media.kwk8s.tech`) through signed links that expire after `MEDIA_LINK_HOURS`.
   `/media/movies/…` answers with a redirect to a fresh link. The bytes are the file's, untouched, as before.
-  New movies show up within a couple of minutes, no restart needed.
+  New cataloged scenes show up within a couple of minutes, no restart needed.
 - **Music, demos, trailers and sounds** are synced onto the media volume by an init container when the pod starts. Music has to
   be same-origin: it plays through Web Audio, which hears a cross-origin source without CORS as silence. The bucket is the source of truth: files deleted from it are deleted from the server on the
   next restart. New songs are analyzed on the server after the restart.
 
 ```bash
-aws s3 sync media/ s3://kwk8s-home-theater-files/ --exclude README.md --exclude '*.DS_Store'   # add --delete to remove files too
+aws s3 sync media/ s3://kwk8s-home-theater-files/ --exclude 'movies/*' --exclude README.md --exclude '*.DS_Store'
+aws s3 cp "media/movies/The Dark Knight - Opening Bank Heist (2008).mp4" s3://kwk8s-home-theater-files/movies/
 kubectl rollout restart deployment/home-theater                                             # only for new music/demos/trailers/sounds
 ```
 
-CloudFront caches files for up to a day; after replacing a movie under the same name, run
+CloudFront caches files for up to a day; after replacing a scene file under the same name, run
 `aws cloudfront create-invalidation --distribution-id E1MHJ4UQCS4J29 --paths '/movies/*'`.
 
 The pod reads its AWS keys (IAM user `home-theater`, read-only on the bucket) and the CloudFront signing key from
@@ -435,8 +415,8 @@ The AWS side (bucket, CloudFront, certificate, DNS, IAM user) is described in th
 
 ```
 server/          zero-dependency Node server: library + ffprobe cache, byte-range streaming, analysis queue,
-                 thumbnails/covers, lossless fallbacks, scene saving, server-sent events, S3 + CloudFront
-                 signed links for movies kept in a bucket (bucket.js)
+                 thumbnails/covers, lossless fallbacks, server-sent events, S3 + CloudFront
+                 signed links for movie scenes kept in a bucket (bucket.js)
 analyzer/        the music analyzer (Python) and its tests
 scripts/         prepare_media.py, fetch_music_video.py, make_test_media.py, synth_song.py, render_experience.mjs
 config/          catalog.json (scenes), room.json (3D room)

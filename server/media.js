@@ -1,6 +1,6 @@
 'use strict';
 // Byte-exact media streaming (HTTP Range), plus cached thumbnails, posters, covers and
-// lossless FLAC copies for audio formats browsers can't decode. Movies kept in S3 are never streamed
+// lossless FLAC copies for audio formats browsers can't decode. Movie scenes kept in S3 are never streamed
 // from here: the browser is redirected to a signed CloudFront link (server/bucket.js).
 const fs = require('fs');
 const path = require('path');
@@ -83,7 +83,7 @@ function exists(p) {
   }
 }
 
-/** What ffmpeg reads: the local file, or a presigned S3 URL for movies kept in the bucket. */
+/** What ffmpeg reads: the local file, or a presigned S3 URL for scene files kept in the bucket. */
 function mediaPath(item) {
   if (item.remote) return bucket.serverUrl(`${item.category}/${item.file}`);
   return path.join(config.mediaDir, item.category, item.file);
@@ -165,7 +165,7 @@ function findSidecarImage(item) {
   return sidecarNames(item.file).map((n) => path.join(dir, n)).find((c) => exists(c)) || null;
 }
 
-/** GET /api/poster/:id — sidecar image if present, else a frame from the film. */
+/** GET /api/poster/:id — sidecar image if present, else a frame from the video. */
 async function poster(req, res, item, query) {
   if (!item) return sendError(req, res, 404, 'not found');
   const wantSidecar = item.category !== 'demos' || path.dirname(item.file) !== '.';

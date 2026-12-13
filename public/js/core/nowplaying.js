@@ -4,7 +4,7 @@
 import { h, icon } from './dom.js';
 import { coverEl } from '../screens/music.js';
 
-const SHOWN_ON = new Set(['home', 'movies', 'movie', 'trailers', 'demos', 'music', 'settings']);
+const SHOWN_ON = new Set(['home', 'movies', 'trailers', 'demos', 'music', 'settings']);
 
 export function installNowPlaying(app) {
   const m = app.music;

@@ -16,8 +16,7 @@ export const DEFAULTS = {
   upmix: false,            // stereo music -> 5.1
   surroundMap: 'side',     // 7.1 devices: where 5.1 surrounds go (side|back)
   sceneFades: true,
-  sceneEnd: 'stop',        // stop | continue | next
-  playerTimeline: 'clip',  // clip (the scene or highlight playing) | film (the whole film)
+  sceneEnd: 'stop',        // stop | next
   musicView: 'songs',      // songs (one grid) | albums
   showHud: false,
   roomLabels: true,
@@ -25,7 +24,9 @@ export const DEFAULTS = {
 
 function load() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || '{}') };
+    const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || '{}') };
+    if (saved.sceneEnd !== 'next') saved.sceneEnd = 'stop';
+    return saved;
   } catch {
     return { ...DEFAULTS };
   }

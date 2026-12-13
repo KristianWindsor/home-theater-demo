@@ -263,20 +263,6 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
 .sc-finale-line { color: var(--muted); letter-spacing: 0.3em; text-transform: uppercase; font-size: 0.95rem; }
 .sc-thanks { font-size: 1.35rem; font-weight: 300; margin: 0.8rem 0 1.2rem; }
 
-/* ------------------------------------------------------------------ detail */
-.hero { position: relative; flex: none; padding: 1rem 2.6rem 1.6rem; display: flex; gap: 2rem; align-items: flex-end; min-height: 20rem; }
-.hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center 30%; opacity: 0.35; filter: blur(2px) saturate(1.1);
-  mask-image: linear-gradient(180deg, #000 30%, transparent 100%); -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); }
-.hero-info { position: relative; display: flex; flex-direction: column; gap: 0.8rem; max-width: 60rem; }
-.hero-title { font-size: 2.8rem; font-weight: 300; letter-spacing: 0.04em; margin: 0; line-height: 1.1; }
-.hero-meta { color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
-.hero-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.4rem; }
-.notice { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.9rem 1.1rem; border-radius: 12px; line-height: 1.45; font-size: 0.92rem;
-  background: rgba(242, 178, 76, 0.08); border: 1px solid rgba(242, 178, 76, 0.35); max-width: 60rem; }
-.notice.ok { background: rgba(95, 211, 138, 0.07); border-color: rgba(95, 211, 138, 0.35); }
-.notice svg { width: 1.3rem; height: 1.3rem; flex: none; margin-top: 0.05rem; }
-.notice code { font-family: var(--mono); font-size: 0.85em; background: rgba(255, 255, 255, 0.07); padding: 0.1em 0.35em; border-radius: 4px; }
-
 /* movies: one shelf per film, its scenes in a row that runs to the screen edges and scrolls sideways */
 .shelf { margin-top: 1.4rem; }
 .shelf + .shelf { margin-top: 2.2rem; }
@@ -296,9 +282,7 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .shelf-row > .card { scroll-snap-align: start; height: 100%; }
 .shelf-row .scene .note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.scene-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.2rem; }
 .scene .thumb .time, .trailer .thumb .time { position: absolute; right: 0.6rem; bottom: 0.6rem; }
-.scene .thumb .hl { position: absolute; left: 0.6rem; bottom: 0.6rem; }
 /* trailers: bigger posters than the movie grid, a line about each under the title */
 .trailer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 1.4rem; }
 .trailer .title { font-size: 1.15rem; }
@@ -314,20 +298,6 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
   color: var(--accent); background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(245, 184, 74, 0.5); }
 .scene .star svg { width: 1.1rem; height: 1.1rem; }
 .scene .note { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
-.chapters { display: flex; flex-direction: column; gap: 0.3rem; max-width: 50rem; }
-.chapter { display: flex; gap: 1rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: rgba(255, 255, 255, 0.03); cursor: pointer; border: 1px solid transparent; text-align: left; color: var(--text); }
-.chapter:hover { background: rgba(255, 255, 255, 0.07); }
-.chapter .t { color: var(--muted); font-family: var(--mono); min-width: 6rem; }
-
-.editor { display: flex; flex-direction: column; gap: 0.6rem; max-width: 70rem; }
-.edit-row { display: grid; grid-template-columns: 2.2rem 1fr 8rem 8rem auto auto; gap: 0.6rem; align-items: center; padding: 0.5rem;
-  border-radius: 10px; background: rgba(255, 255, 255, 0.035); }
-.edit-row .n { color: var(--dim); text-align: center; }
-.input { background: rgba(0, 0, 0, 0.4); border: 1px solid var(--line); border-radius: 8px; padding: 0.55em 0.7em; width: 100%; user-select: text; }
-.input:focus { border-color: rgba(245, 184, 74, 0.7); box-shadow: var(--focus); }
-.input.mono { font-family: var(--mono); }
-.input.invalid { border-color: var(--bad); }
-
 /* ------------------------------------------------------------------ player */
 .player { background: transparent; }
 .player .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.35s;
@@ -343,17 +313,13 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
 .timeline .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
 .timeline .buf { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.22); border-radius: 4px; }
 .timeline .mark { position: absolute; top: -0.35rem; bottom: -0.35rem; width: 3px; background: var(--accent-2); border-radius: 2px; transform: translateX(-1px); }
-.timeline .span { position: absolute; top: 0; bottom: 0; background: rgba(124, 199, 255, 0.28); }
-.film-time { color: var(--dim); font-size: 0.82rem; white-space: nowrap; margin-left: 1rem; }
-.film-time:empty { display: none; }
-.player .p-top .btn.small { margin-left: 0.4rem; }
 .controls { display: flex; align-items: center; gap: 0.7rem; }
 .controls .time { font-family: var(--mono); color: var(--muted); font-size: 0.9rem; min-width: 11rem; }
 .v-quality { display: inline-flex; align-items: center; }
 .controls .spacer { flex: 1; }
 .vol { width: 8rem; accent-color: var(--accent); }
 .vol-icon { width: 1.3rem; height: 1.3rem; flex: none; }
-.fade-black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+.fade-black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .end-card { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.75); }
 .end-card .box { text-align: center; display: flex; flex-direction: column; gap: 1rem; align-items: center; }
 .end-card .box h2 { font-weight: 300; letter-spacing: 0.08em; margin: 0; }
@@ -462,8 +428,6 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
   .dock-showcase { width: 100%; height: auto; flex: 1 1 100%; }
   .dock-divider { display: none; }
   .album { grid-template-columns: 6rem 1fr; }
-  .edit-row { grid-template-columns: 1fr 1fr; }
-  .hero-title { font-size: 2rem; }
 }
 /* ------------------------------------------------------------------ phones */
 @media (max-width: 640px) {
@@ -510,7 +474,6 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
   .xp-pill-row .btn.small { padding: 0.5em; }
   .xp-time { min-width: 0; font-size: 0.75rem; }
   .song-grid { grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
-  .player .p-top .btn.small .lbl, .controls .btn.small .lbl { display: none; }
   #toasts { left: 0.8rem; right: 0.8rem; top: calc(0.8rem + env(safe-area-inset-top)); bottom: auto; }
   .toast { max-width: none; }
   /* music: cover and title side by side, the tracks full width underneath */

@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: home-theater
   annotations:
-    # Movies are streamed with Range requests; don't let nginx spool them to disk first
+    # Scene files are streamed with Range requests; don't let nginx spool them to disk first
     nginx.ingress.kubernetes.io/proxy-buffering: "off"
 spec:
   ingressClassName: nginx

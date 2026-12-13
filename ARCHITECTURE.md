@@ -2,9 +2,9 @@
 
 ```
                     ┌──────────────────────────── server (Docker) ────────────────────────────┐
-  media/ (ro) ────► │ library.js  scan + ffprobe cache + catalog.json merge + scene edits       │
+  media/ (ro) ────► │ library.js  scan + ffprobe cache + catalog.json scene files               │
                     │ media.js    byte-exact Range streaming, thumbnails, covers, FLAC fallbacks │
-  S3 bucket ──────► │ bucket.js   movies: S3 listing, presigned reads, CloudFront signed links   │
+  S3 bucket ──────► │ bucket.js   scenes: S3 listing, presigned reads, CloudFront signed links   │
                     │ analysis.js queue ─► python3 analyzer/analyze.py ─► data/scores/<id>.json  │
                     │ index.js    HTTP API + server-sent events (analysis progress, library)    │
                     └────────────────────────────────────────────────────────────────────────────┘
@@ -18,7 +18,7 @@
                     └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Movies deliberately bypass Web Audio: the `<video>` element's audio goes straight through the browser's
+Video files bypass Web Audio: the `<video>` element's audio goes straight through the browser's
 native path, which handles every channel layout and downmix correctly. Music, test signals and the room's
 easter eggs go through the `AudioEngine`, which is what makes per-speaker routing, metering and the
 visualizer tap possible.
@@ -81,7 +81,7 @@ source.score               // present only when the whole song is known in advan
 ## Extension point 2: light sinks (Philips Hue)
 
 `LightRig` (`lights/rig.js`) owns the fixtures and decides their colours every frame (music, demos, bias
-light during movies, lightning). **Sinks** only display them: today the 3D room, tomorrow
+light during scene playback, lightning). **Sinks** only display them: today the 3D room, tomorrow
 `HueSink` (`lights/hue-sink.js`, stub).
 
 Music-synced Hue needs the **Hue Entertainment API**: colour frames streamed over DTLS/UDP to the bridge at
@@ -106,7 +106,7 @@ bitstream TrueHD Atmos / DTS:X to the receiver. Scenes and the UI wouldn't chang
 
 ## Extension point 4: remote control
 
-Screens are driven by routes (`#/play/<id>?scene=2`, `#/viz/<id>`) and `app.runDemo(id)` /
+Screens are driven by routes (`#/play/<scene-file-id>`, `#/viz/<id>`) and `app.runDemo(id)` /
 `app.music.*`. A phone remote would be a second page sending those same commands to the theater browser over a
 small relay channel on the server (the SSE stream already pushes server→browser; add a POST to send).
 

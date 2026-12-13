@@ -1,65 +1,59 @@
 {
-  "_comment": "Curated metadata, keyed by file name (or path relative to the category folder). Times can be seconds or h:mm:ss. A long scene can carry a \"highlight\" ({ start, end, note }): a 2-3 minute cut inside it that its tile plays first, with the full sequence a button away. Scenes with \"start\": null show up as 'no time yet': play the movie, press B at the right moment and the time is filled in (E sets the end). Scene edits made in the app are saved to DATA_DIR/scenes.json and win over this file. A clip (a scene cut out of a film as its own file) names its film (\"film\": the film's file name) and where it starts in it (\"at\"): the app shows it among that film's scenes, in film order, even when the film itself isn't in the library.",
+  "_comment": "Each movies entry declares a playable scene file. film and year identify its shelf. Optional at (seconds or h:mm:ss) orders scenes by their position in the source film. Playback uses the entire scene file.",
   "movies": {
     "The Dark Knight - Opening Bank Heist (2008).mp4": {
-      "film": "The Dark Knight (2008).mp4",
+      "film": "The Dark Knight",
+      "year": 2008,
       "at": "0:00:53.136",
       "title": "Opening bank heist",
       "star": true,
       "description": "The opening bass hit lands on the push toward the glass tower. The getaway bus joins the line of school buses as the sirens approach."
     },
     "The Dark Knight - Hong Kong Skyhook (2008).mp4": {
-      "film": "The Dark Knight (2008).mp4",
+      "film": "The Dark Knight",
+      "year": 2008,
       "at": "0:33:59.371",
       "title": "Hong Kong skyhook",
       "star": true,
       "description": "From the rooftop above Hong Kong through Batman’s jump, the skyhook pickup and Lau’s delivery to Gordon."
     },
     "The Dark Knight - Batpod Chase and Truck Flip (2008).mp4": {
-      "film": "The Dark Knight (2008).mp4",
+      "film": "The Dark Knight",
+      "year": 2008,
       "at": "1:18:48.015",
       "title": "Batpod chase and truck flip",
       "star": true,
       "description": "The Tumbler’s ejection warning opens the chase. The semi flips, and the Batpod swings off the wall as its engine falls quiet."
     },
-    "Star Wars Episode I - The Phantom Menace (1999).mp4": {
-      "title": "Star Wars: Episode I – The Phantom Menace",
-      "year": 1999,
-      "description": "The 4K 60 fps edition with the 7.1 mix. Its scenes are clips cut from it at full quality: the podrace and Duel of the Fates."
-    },
     "Star Wars Episode I - Boonta Eve Podrace (1999).mp4": {
-      "film": "Star Wars Episode I - The Phantom Menace (1999).mp4",
+      "film": "Star Wars: Episode I – The Phantom Menace",
+      "year": 1999,
       "at": "0:58:57.45",
       "title": "Boonta Eve podrace",
       "star": true,
       "description": "The whole race, from \"Start your engines\" to the crowd carrying Anakin off: the stall, the Tusken Raiders, Sebulba's tricks, the final lap side by side, and his mom's \"I'm so very proud of you\"."
     },
     "Star Wars Episode I - Duel of the Fates (1999).mp4": {
-      "film": "Star Wars Episode I - The Phantom Menace (1999).mp4",
+      "film": "Star Wars: Episode I – The Phantom Menace",
+      "year": 1999,
       "at": "1:50:25.62",
       "title": "Duel of the Fates",
       "star": true,
       "description": "The whole duel without the film's cutaways, joined where the film cuts away: the hangar doors open on Maul, the floorless generator room and its catwalks, the red laser walls, Qui-Gon's fall, and Obi-Wan against Maul down to the reactor shaft."
     },
     "Iron Man 2 - Garden Fight (2010).mp4": {
-      "film": "Iron Man 2 (2010).mp4",
+      "film": "Iron Man 2",
+      "year": 2010,
       "at": "1:45:39.283",
       "title": "Garden fight",
       "star": true,
       "description": "Iron Man gets War Machine back on his feet, and the two fight Hammer's drones in the Expo garden."
     },
-    "Countdown Test Film (2026).mp4": {
-      "title": "Countdown Test Film",
-      "description": "Generated test film (scripts/make_test_media.py): the browser-ready copy with lossless FLAC 5.1.",
-      "scenes": [
-        { "title": "Fly-around", "start": "0:30", "end": "0:58", "note": "A sound circles the room: FL, FR, SR, SL." },
-        { "title": "The drop", "start": "1:02.4", "end": "1:33", "star": true },
-        { "title": "Second drop", "start": "1:56.6", "end": "2:27" }
-      ]
-    },
-    "Countdown Test Film (2026).mkv": {
-      "title": "Countdown Test Film (original MKV)",
-      "description": "The same film as a typical Blu-ray rip: TrueHD 5.1 default track, which browsers can't decode."
+    "Countdown - Fly-around (2026).mp4": {
+      "film": "Countdown",
+      "year": 2026,
+      "title": "Fly-around",
+      "description": "A synthesized sound circles the room in lossless 5.1."
     }
   },
   "demos": {

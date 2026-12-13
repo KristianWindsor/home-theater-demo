@@ -1,11 +1,11 @@
 {
-  "_comment": "Play the showcase (the gold button on the home screen): a few minutes of everything, in order, starting with a sound check. A step is a show (\"show\": its id, playing \"from\"/\"to\" seconds), a stretch of a film or a cinema demo (\"movie\" / \"trailer\": the file, \"start\"/\"end\"; no end plays to the end), or a stretch of a song (\"song\": the file, \"start\"/\"end\"), in the visualizer or, with \"video\": true, its music video. A trailer or film step with \"onTV\": true starts on the TV in the room and the camera flies into it before it goes full screen (core/tvintro.js). \"or\" lists stand-ins for a step whose file isn't in the library; a step with nothing available is skipped. \"title\" and \"line\" are its caption. The finale card closes it.",
+  "_comment": "Play the showcase (the gold button on the home screen): a few minutes of everything, in order, starting with a sound check. A step is a show (\"show\": its id, playing \"from\"/\"to\" seconds), a scene file or cinema demo (\"scene\" / \"trailer\": the file, \"start\"/\"end\"; no end plays to the end), or a stretch of a song (\"song\": the file, \"start\"/\"end\"), in the visualizer or, with \"video\": true, its music video. A trailer or scene step with \"onTV\": true starts on the TV in the room and the camera flies into it before it goes full screen (core/tvintro.js). \"or\" lists stand-ins for a step whose file isn't in the library; a step with nothing available is skipped. \"title\" and \"line\" are its caption. The finale card closes it.",
   "title": "Play the showcase",
   "steps": [
     { "show": "awakening-showcase", "title": "Sound check", "line": "Awakening" },
     { "trailer": "THX/Classics/Broadway.mp4", "start": 4.8, "onTV": true, "overlap": 4.95, "playDelay": 2.55, "title": "THX: Broadway", "line": "The Audience is Listening · the original Deep Note" },
     { "trailer": "Dolby/Spheres.mp4", "title": "Dolby: Spheres", "line": "The trailer before the film" },
-    { "movie": "Iron Man 2 - Garden Fight (2010).mp4", "title": "Iron Man 2", "line": "Garden fight" },
+    { "scene": "Iron Man 2 - Garden Fight (2010).mp4", "title": "Iron Man 2", "line": "Garden fight" },
     { "song": "Mannheim_Steamroller_-_A_Fresh_Aire_Christmas_-_10_-_Carol_Of_The_Bells.flac", "start": 0, "end": 52.07, "title": "Carol of the Bells", "line": "Mannheim Steamroller · choreographed by the visualizer" }
   ],
   "finale": { "title": "KW5.1", "line": "A Windsor home theater showcase", "thanks": "Thanks for watching" }

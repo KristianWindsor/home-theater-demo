@@ -8,13 +8,10 @@ Creates
   music/KW5.1 Synth Lab/Neon Cathedral.flac   124 BPM EDM track with builds and drops
   music/KW5.1 Synth Lab/Glass Tide.flac       beatless ambient piece
   demos/Channel Identification 5.1.mp4          each speaker in turn, AAC 5.1 (plays everywhere)
-  movies/Countdown Test Film (2026).mkv         H.264 + TrueHD 5.1 (default) + AC-3 5.1 + chapters:
-                                                the typical Blu-ray rip that browsers can't play
-  movies/Countdown Test Film (2026).mp4         the same, run through prepare_media.py (FLAC 5.1)
+  movies/Countdown - Fly-around (2026).mp4      one 30-second scene with lossless FLAC 5.1
 Needs: python3, numpy, scipy, ffmpeg.
 """
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +30,9 @@ FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fon
 
 
 def font():
+    filters = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, check=True)
+    if " drawtext " not in filters.stdout:
+        return None
     for f in FONTS:
         if os.path.exists(f):
             return f
@@ -107,12 +107,10 @@ def channel_id(path, fontfile):
                 "-metadata", "title=Channel Identification 5.1", path], audio.tobytes())
 
 
-def soundtrack(seconds):
+def soundtrack(song, seconds):
     """A 5.1 mix: the EDM test track spread into the room plus a fly-around effect."""
-    y, _ = synth_song.render()
     from scipy import signal
-    y = signal.resample_poly(y, 160, 147, axis=0).astype(np.float32)  # 44.1k -> 48k
-    y = y[: int(seconds * SR)]
+    y = signal.resample_poly(song[30 * synth_song.SR:(30 + seconds) * synth_song.SR], 160, 147, axis=0).astype(np.float32)
     n = len(y)
     L, R = y[:, 0], y[:, 1]
     mono = (L + R) * 0.5
@@ -121,54 +119,34 @@ def soundtrack(seconds):
     sl = np.concatenate([np.zeros(d, np.float32), L[:-d]]) * 0.55
     sr = np.concatenate([np.zeros(d, np.float32), R[:-d]]) * 0.55
     out = np.stack([L * 0.8, R * 0.8, mono * 0.45, lfe * 0.9, sl, sr], axis=1)
-    # fly-around between 30 s and 60 s: a whooshing tone circling FL -> FR -> SR -> SL
+    # A whooshing tone circles FL -> FR -> SR -> SL.
     t = np.arange(n) / SR
-    m = (t >= 30) & (t < 60)
-    tt = t[m] - 30
     rng = np.random.default_rng(3)
     noise = signal.sosfilt(signal.butter(2, [400 / (SR / 2), 3000 / (SR / 2)], "bandpass", output="sos"),
-                           rng.standard_normal(m.sum())).astype(np.float32)
-    src = (np.sin(2 * np.pi * (220 + 60 * np.sin(tt * 3)) * tt) * 0.3 + noise * 0.6) * 0.5
-    ang = tt * 2 * np.pi / 6.0  # one lap every 6 s
+                           rng.standard_normal(n)).astype(np.float32)
+    src = (np.sin(2 * np.pi * (220 + 60 * np.sin(t * 3)) * t) * 0.3 + noise * 0.6) * 0.5
+    ang = t * 2 * np.pi / 6.0  # one lap every 6 s
     spk = np.array([-30, 30, 110, -110]) * np.pi / 180  # FL FR SR SL azimuths
     chans = [0, 1, 5, 4]
     for az, ch in zip(spk, chans):
         g = np.clip(np.cos(ang - az), 0, 1) ** 2
-        out[m, ch] += src * g
+        out[:, ch] += src * g
     out /= max(1.0, np.max(np.abs(out)) / 0.95)
     return out.astype(np.float32)
 
 
-def movie(path_mkv, fontfile):
-    seconds = 150
-    chapters = [(0, "Opening Titles"), (30, "Fly-Around"), (60, "The Drop"), (93, "Breakdown"), (116, "Second Drop")]
-    audio = soundtrack(seconds)
-    tmpdir = tempfile.mkdtemp()
-    meta = os.path.join(tmpdir, "chapters.txt")
-    with open(meta, "w") as f:
-        f.write(";FFMETADATA1\ntitle=Countdown Test Film\n")
-        for i, (s, title) in enumerate(chapters):
-            e = chapters[i + 1][0] if i + 1 < len(chapters) else seconds
-            f.write(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={s * 1000}\nEND={e * 1000}\ntitle={title}\n")
-    filters = []
-    for i, (s, title) in enumerate(chapters):
-        e = chapters[i + 1][0] if i + 1 < len(chapters) else seconds
-        f = drawtext(title.upper(), 64, "h-150", s, e, fontfile=fontfile)
-        if f:
-            filters.append(f)
-    tc = drawtext("%{pts\\:hms}", 40, "40", fontfile=fontfile)
-    if tc:
-        filters.append(tc.replace(esc("%{pts\\:hms}"), "%{pts\\:hms}"))
-    vf = ",".join(filters) or "null"
+def fly_around(path_mkv, song, fontfile):
+    seconds = 30
+    audio = soundtrack(song, seconds)
+    vf = drawtext("FLY-AROUND", 64, "h-150", fontfile=fontfile) or "null"
     run_ffmpeg(["-f", "lavfi", "-i", f"testsrc2=s=1280x720:r=24:d={seconds}",
                 "-f", "f32le", "-ar", str(SR), "-ac", "6", "-channel_layout", "5.1(side)", "-i", "-",
-                "-i", meta, "-map", "0:v", "-map", "1:a", "-map", "1:a", "-map_metadata", "2", "-map_chapters", "2",
+                "-map", "0:v", "-map", "1:a", "-map", "1:a", "-metadata", "title=Fly-around",
                 "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
                 "-c:a:0", "truehd", "-strict", "-2", "-c:a:1", "ac3", "-b:a:1", "640k",
                 "-metadata:s:a:0", "title=TrueHD 5.1", "-metadata:s:a:0", "language=eng",
                 "-metadata:s:a:1", "title=Dolby Digital 5.1", "-metadata:s:a:1", "language=eng",
                 "-disposition:a:0", "default", "-disposition:a:1", "0", path_mkv], audio.tobytes())
-    shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def main():
@@ -177,7 +155,7 @@ def main():
         os.makedirs(os.path.join(out, d), exist_ok=True)
     fontfile = font()
     if not fontfile:
-        print("note: no TTF font found; videos will have no captions", file=sys.stderr)
+        print("note: captions require an ffmpeg build with drawtext and a TTF font", file=sys.stderr)
 
     p = os.path.join(out, "music/KW5.1 Synth Lab/Neon Cathedral.flac")
     print("music: Neon Cathedral")
@@ -190,12 +168,12 @@ def main():
     print("demo: Channel Identification 5.1")
     channel_id(os.path.join(out, "demos/Channel Identification 5.1.mp4"), fontfile)
 
-    mkv = os.path.join(out, "movies/Countdown Test Film (2026).mkv")
-    print("movie: Countdown Test Film (TrueHD MKV)")
-    movie(mkv, fontfile)
-    print("movie: browser-ready copy via prepare_media.py")
-    subprocess.run([sys.executable, os.path.join(HERE, "prepare_media.py"), mkv, "-o", os.path.join(out, "movies"),
-                    "--verify"], check=True)
+    print("scene: Countdown – Fly-around (lossless 5.1)")
+    with tempfile.TemporaryDirectory() as tmp:
+        mkv = os.path.join(tmp, "Countdown - Fly-around (2026).mkv")
+        fly_around(mkv, y, fontfile)
+        subprocess.run([sys.executable, os.path.join(HERE, "prepare_media.py"), mkv, "-o", os.path.join(out, "movies"),
+                        "--verify"], check=True)
     print("\ndone. Start the server and open the app.")
 
 

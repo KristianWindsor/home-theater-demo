@@ -25,8 +25,6 @@ export const api = {
   score: (id) => req('GET', `/api/score/${id}`),
   analyze: (id) => req('POST', `/api/analyze/${id}`),
   rescan: () => req('POST', '/api/rescan'),
-  saveScenes: (id, scenes) => req('PUT', `/api/scenes/${id}`, { scenes }),
-  resetScenes: (id) => req('DELETE', `/api/scenes/${id}`),
   thumb: (id, t, w = 480) => `/api/thumb/${id}?t=${Math.round(t * 10) / 10}&w=${w}`,
 };
 

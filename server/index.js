@@ -9,11 +9,11 @@ const library = require('./library');
 const media = require('./media');
 const analysis = require('./analysis');
 const bucket = require('./bucket');
-const { sendJSON, sendError, sendBuffer, safeJoin, mimeFor, readJSONBody, TEXT_EXT } = require('./util');
+const { sendJSON, sendError, sendBuffer, safeJoin, mimeFor, idFor, TEXT_EXT } = require('./util');
 
 const VERSION = require('../package.json').version;
 
-// Movies kept in S3 play from CloudFront (or S3 itself), and sidecar posters load from there too
+// Scene files kept in S3 play from CloudFront (or S3 itself), and sidecar posters load from there too
 const MEDIA_ORIGIN = bucket.viewerOrigin() ? ` ${bucket.viewerOrigin()}` : '';
 
 const SECURITY_HEADERS = {
@@ -132,7 +132,7 @@ async function api(req, res, url) {
       room: library.loadRoom(),
       showcase: library.loadShowcase(),
       sounds: library.speakerSounds(),
-      server: { version: VERSION, sceneEdits: config.allowSceneEdits, analysis: analysis.stats() },
+      server: { version: VERSION, analysis: analysis.stats() },
     });
   }
   if (route === 'item' && method === 'GET') {
@@ -176,21 +176,6 @@ async function api(req, res, url) {
     analysis.enqueue(item, { front: true, force: true });
     return sendJSON(req, res, 200, analysis.statusOf(item));
   }
-  if (route === 'scenes' && (method === 'PUT' || method === 'DELETE')) {
-    if (!config.allowSceneEdits) return sendError(req, res, 403, 'scene editing is disabled');
-    const item = library.get(id);
-    if (!item || item.kind !== 'video') return sendError(req, res, 404, 'not found');
-    if (method === 'DELETE') {
-      const scenes = library.resetScenes(item);
-      broadcast('library', { at: Date.now(), id });
-      return sendJSON(req, res, 200, { scenes });
-    }
-    const body = await readJSONBody(req, 512 * 1024);
-    if (!Array.isArray(body.scenes) || body.scenes.length > 500) return sendError(req, res, 400, 'scenes[] required');
-    const scenes = library.saveScenes(item, body.scenes);
-    broadcast('library', { at: Date.now(), id });
-    return sendJSON(req, res, 200, { scenes });
-  }
   if (method === 'GET' || method === 'HEAD') {
     const item = library.get((id || '').replace(/\.flac$/, ''));
     if (route === 'thumb') return media.thumb(req, res, item, url.searchParams);
@@ -201,21 +186,24 @@ async function api(req, res, url) {
   return sendError(req, res, 404, 'unknown endpoint');
 }
 
-function serveMedia(req, res, url) {
+async function serveMedia(req, res, url) {
   // /media/<category>/<path...>, /media/sounds/<file> (speaker sounds) and /media/formats/<file> (Settings' format test)
   const rest = url.pathname.slice('/media/'.length);
   const category = rest.split('/')[0];
   if (!library.CATEGORIES.includes(category) && category !== library.SOUND_DIR && category !== 'formats') return sendError(req, res, 404, 'not found');
-  if (bucket.isRemote(category)) {
-    // Only objects the last listing saw get a signed link, so this can't be used to sign arbitrary keys
-    let key;
+  if (category === 'movies') {
+    let rel;
     try {
-      key = `${category}/${decodeURIComponent(rest.slice(category.length + 1))}`;
+      rel = decodeURIComponent(rest.slice(category.length + 1));
     } catch {
       return sendError(req, res, 400, 'bad path');
     }
-    if (!bucket.has(key)) return sendError(req, res, 404, 'not found');
-    return media.redirectToBucket(res, key);
+    await library.ensureFresh();
+    const key = `movies/${bucket.isRemote(category) ? rel : rel.split('/').join(path.sep)}`;
+    const scene = library.get(idFor(key));
+    if (!scene || scene.category !== 'movies') return sendError(req, res, 404, 'scene not found');
+    if (scene.remote) return media.redirectToBucket(res, key);
+    return media.streamFile(req, res, path.join(config.mediaDir, category, scene.file));
   }
   const file = safeJoin(path.join(config.mediaDir, category), rest.slice(category.length + 1));
   if (!file) return sendError(req, res, 400, 'bad path');
@@ -229,7 +217,7 @@ async function handle(req, res) {
   try {
     if (p === '/healthz') return sendJSON(req, res, 200, { ok: true, version: VERSION });
     if (p.startsWith('/api/')) return await api(req, res, url);
-    if (p.startsWith('/media/')) return serveMedia(req, res, url);
+    if (p.startsWith('/media/')) return await serveMedia(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendError(req, res, 405, 'method not allowed');
     return serveStatic(req, res, p);
   } catch (e) {

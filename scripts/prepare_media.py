@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-prepare_media.py - make movie files browser-playable WITHOUT losing quality.
+prepare_media.py - make scene clips and demo videos browser-playable WITHOUT losing quality.
 
 Browsers can't decode Dolby TrueHD or DTS(-HD MA), which is the default audio track on most
 Blu-ray/UHD rips, and Chrome/Firefox also skip AC-3/E-AC-3. They also play only the
@@ -18,10 +18,10 @@ What you do lose: Dolby Atmos / DTS:X object metadata (you get the 7.1 bed the d
 renders). For a room without height speakers that is what your receiver would play anyway.
 
 Examples
-    python3 scripts/prepare_media.py "/srv/rips/The Dark Knight (2008).mkv" -o media/movies
-    python3 scripts/prepare_media.py /srv/rips -o media/movies --verify
-    python3 scripts/prepare_media.py film.mkv -o out --audio 2          # force audio stream #2
-    python3 scripts/prepare_media.py film.mkv -o out --downmix 5.1      # fold 7.1 into 5.1
+    python3 scripts/prepare_media.py "/srv/clips/The Dark Knight - Opening Bank Heist (2008).mkv" -o media/movies
+    python3 scripts/prepare_media.py /srv/clips -o media/movies --verify
+    python3 scripts/prepare_media.py scene.mkv -o out --audio 2          # force audio stream #2
+    python3 scripts/prepare_media.py scene.mkv -o out --downmix 5.1      # fold 7.1 into 5.1
 """
 import argparse
 import json

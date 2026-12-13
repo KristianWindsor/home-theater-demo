@@ -81,7 +81,7 @@ export function soundCheck(root) {
       // your own clips from media/demos (the Dolby/DTS/THX trailers are the Cinema Demos)
       vids.length ? [
         section('Your clips'),
-        h('div', { class: 'demo-grid' }, vids.map((v) => videoCard(v, () => app.router.go(v.scenes && v.scenes.length ? `/movie/${v.id}` : `/play/${v.id}?t=0`)))),
+        h('div', { class: 'demo-grid' }, vids.map((v) => videoCard(v, () => app.router.go(`/play/${v.id}`)))),
       ] : null,
       auds.length ? [
         h('div', { class: 'section-title' }, 'Demo audio (plays with the visualizer)'),

@@ -6,7 +6,7 @@ metadata:
     app: home-theater
 spec:
   replicas: 1
-  # One writer for /data (analysis scores, thumbnails, scene edits): stop the old pod before starting the new one
+  # One writer for /data (analysis scores, thumbnails): stop the old pod before starting the new one
   strategy:
     type: Recreate
   selector:
@@ -21,7 +21,7 @@ spec:
         - name: dockerhub
       initContainers:
         # Pull demos/, trailers/, music/ and sounds/ from the media bucket onto the media volume (music plays through Web Audio,
-        # which needs it same-origin). Movies stay in the bucket and stream from CloudFront.
+        # which needs it same-origin). Movie scenes stay in the bucket and stream from CloudFront.
         # The bucket is the source of truth (--delete); only new or changed files are downloaded.
         # If S3 can't be reached, start anyway with whatever is already on the volume.
         - name: media-sync
@@ -61,7 +61,7 @@ spec:
           env:
             - name: ANALYZER_CONCURRENCY
               value: "1"
-            # Movies: listed and probed from the bucket, played from CloudFront with signed links
+            # Scene files: listed and probed from the bucket, played from CloudFront with signed links
             - name: MEDIA_BUCKET
               value: kwk8s-home-theater-files
             - name: MEDIA_BUCKET_REGION

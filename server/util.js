@@ -92,31 +92,6 @@ function sendError(req, res, status, message) {
   sendJSON(req, res, status, { error: message || String(status) });
 }
 
-function readBody(req, limit = 1 << 20) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let size = 0;
-    req.on('data', (c) => {
-      size += c.length;
-      if (size > limit) {
-        reject(Object.assign(new Error('payload too large'), { status: 413 }));
-        req.destroy();
-      } else chunks.push(c);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
-  });
-}
-
-async function readJSONBody(req, limit) {
-  const buf = await readBody(req, limit);
-  try {
-    return JSON.parse(buf.toString('utf8') || '{}');
-  } catch {
-    throw Object.assign(new Error('invalid JSON'), { status: 400 });
-  }
-}
-
 function readJSONFile(file, fallback) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -199,6 +174,6 @@ function limiter(max) {
 }
 
 module.exports = {
-  MIME, VIDEO_EXT, AUDIO_EXT, TEXT_EXT, mimeFor, idFor, safeJoin, sendJSON, sendBuffer, sendError, readBody,
-  readJSONBody, readJSONFile, writeJSONAtomic, parseTime, run, limiter,
+  MIME, VIDEO_EXT, AUDIO_EXT, TEXT_EXT, mimeFor, idFor, safeJoin, sendJSON, sendBuffer, sendError,
+  readJSONFile, writeJSONAtomic, parseTime, run, limiter,
 };

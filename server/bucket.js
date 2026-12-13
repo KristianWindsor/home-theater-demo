@@ -1,5 +1,5 @@
 'use strict';
-// Movies kept in S3 (MEDIA_BUCKET) instead of MEDIA_DIR/movies. The browser streams them from CloudFront
+// Movie scenes kept in S3 (MEDIA_BUCKET) instead of MEDIA_DIR/movies. The browser streams them from CloudFront
 // (MEDIA_CDN_URL) through short-lived signed links, so the bytes never touch this server or its disk;
 // ffprobe and the thumbnailer read them straight from S3 with presigned links (a few MB each).
 // Zero dependencies: AWS SigV4 and CloudFront URL signing are done with node:crypto.
@@ -8,7 +8,7 @@ const config = require('./config');
 
 const enabled = () => !!config.bucket;
 
-/** Movies are the only category kept remotely: music needs local files for the analyzer, demos and trailers are small. */
+/** Movie scenes are the only category kept remotely: music needs local files for the analyzer, demos and trailers are small. */
 const isRemote = (category) => enabled() && category === 'movies';
 
 // ---------------------------------------------------------------- what the last listing saw
@@ -130,7 +130,7 @@ function cdnSign(url, expires) {
 }
 
 /**
- * For the browser: a link that stays valid for MEDIA_LINK_HOURS (a film plus a long pause).
+ * For the browser: a link that stays valid for MEDIA_LINK_HOURS.
  * The expiry is rounded up to the hour so the same link comes back for an hour and the browser cache can use it.
  */
 function viewerUrl(key) {

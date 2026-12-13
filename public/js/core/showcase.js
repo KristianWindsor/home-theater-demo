@@ -1,6 +1,6 @@
 // The showcase (the gold button on the home screen): a few minutes of everything in order, from
 // config/showcase.json: a sound check in the room first (Awakening, naming each speaker), trailers (the first
-// starting on the room's TV, the camera flying into it: core/tvintro.js), stretches of films, songs with their
+// starting on the room's TV, the camera flying into it: core/tvintro.js), movie scenes, songs with their
 // video or the visualizer, then a closing card. Each step plays on its own screen (the room, the player, the visualizer, a full-screen show); a chip at
 // the top says where it is and offers Next and End. Going anywhere else (Back, a menu) ends it.
 import { h, icon } from './dom.js';
@@ -29,8 +29,9 @@ export function showcaseProgram(app) {
       const from = sec(st.from) || 0;
       return { ...st, kind: 'show', def, from, to: Math.min(def.duration, sec(st.to) ?? def.duration), title: st.title || def.title };
     }
-    const cat = st.movie ? 'movies' : st.trailer ? 'trailers' : st.song ? 'music' : null;
-    const item = cat && find(cat, st.movie || st.trailer || st.song);
+    const scene = st.scene || st.movie; // Older showcase configs called a scene file "movie".
+    const cat = scene ? 'movies' : st.trailer ? 'trailers' : st.song ? 'music' : null;
+    const item = cat && find(cat, scene || st.trailer || st.song);
     if (!item) return null;
     const start = sec(st.start) || 0;
     const end = Math.min(item.duration || Infinity, sec(st.end) ?? item.duration);
@@ -170,7 +171,7 @@ export class Showcase {
     if (st.kind === 'show') return this._playShow(st, token);
     if (st.kind === 'song') return this._playSong(st, token);
     if (st.onTV) return this._playOnTV(st, token, overlap);
-    // a stretch of a film or a cinema demo: the player plays [start, end] (or all of it) and calls next() at the end
+    // a scene file or cinema demo: the player plays [start, end] (or all of it) and calls next() at the end
     this._go(`/play/${st.item.id}`, `/play/${st.item.id}?t=${st.start}${st.whole ? '' : `&end=${st.end}`}&showcase=1`);
     return undefined;
   }

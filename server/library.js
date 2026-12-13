@@ -1,7 +1,6 @@
 'use strict';
-// Scans MEDIA_DIR/{demos,trailers,movies,music} (movies from S3 when MEDIA_BUCKET is set), probes files (cached),
-// pairs songs with their music videos, merges curated metadata from config/catalog.json and scene edits saved
-// from the app (data/scenes.json).
+// Scans MEDIA_DIR/{demos,trailers,movies,music} (movie scenes from S3 when MEDIA_BUCKET is set), probes files (cached),
+// pairs songs with their music videos, and reads scene files and metadata from config/catalog.json.
 const fs = require('fs');
 const path = require('path');
 const config = require('./config');
@@ -12,7 +11,6 @@ const { VIDEO_EXT, AUDIO_EXT, idFor, readJSONFile, writeJSONAtomic, parseTime, l
 
 const CATEGORIES = ['demos', 'trailers', 'movies', 'music'];
 const probeCacheFile = () => path.join(config.dataDir, 'probe-cache.json');
-const scenesFile = () => path.join(config.dataDir, 'scenes.json');
 
 let state = { items: [], byId: new Map(), scannedAt: 0, scanning: null };
 let probeCache = null;
@@ -74,38 +72,6 @@ function yearFrom(rel) {
   return m ? Number(m[1]) : null;
 }
 
-/**
- * A scene's highlight: a short cut inside it ({ start, end, note }) that its tile plays first, for when the whole
- * sequence is too long a detour in a demo. Dropped unless it lies inside the scene and runs at least 10 s.
- */
-function normHighlight(h, start, end, duration) {
-  if (!h || typeof h !== 'object' || start === null) return null;
-  const hs = parseTime(h.start), he = parseTime(h.end);
-  const last = end ?? duration ?? Infinity;
-  if (hs === null || he === null || hs < start || he > last || he - hs < 10) return null;
-  return { start: hs, end: he, note: h.note ? String(h.note).slice(0, 300) : '' };
-}
-
-function normScenes(list, duration) {
-  if (!Array.isArray(list)) return [];
-  return list.map((s, i) => {
-    const start = parseTime(s.start);
-    let end = parseTime(s.end);
-    if (end !== null && start !== null && end <= start) end = null;
-    if (end !== null && duration) end = Math.min(end, duration);
-    const highlight = normHighlight(s.highlight, start, end, duration);
-    return {
-      id: s.id || `s${i + 1}`,
-      title: String(s.title || `Scene ${i + 1}`).slice(0, 200),
-      start,
-      end,
-      note: s.note ? String(s.note).slice(0, 1000) : '',
-      star: !!s.star,
-      ...(highlight ? { highlight } : {}),
-    };
-  });
-}
-
 /** Remote files in a category: [{ rel, size, mtimeMs }]. If S3 can't be reached, the last listing stands. */
 async function listRemote(category) {
   const prefix = `${category}/`;
@@ -165,7 +131,6 @@ async function scan() {
   if (state.scanning) return state.scanning;
   state.scanning = (async () => {
     const catalog = loadCatalog();
-    const edits = readJSONFile(scenesFile(), {});
     const items = [];
     const seen = new Set();
     for (const category of CATEGORIES) {
@@ -186,6 +151,8 @@ async function scan() {
         if (!isVideo && !isAudio) continue;
         if (category === 'music' && !isAudio) continue;
         if ((category === 'movies' || category === 'trailers') && !isVideo) continue;
+        const meta = catalogEntry(catalog, category, rel) || {};
+        if (category === 'movies' && (typeof meta.film !== 'string' || !meta.film.trim())) continue;
         const full = path.join(dir, rel);
         let st = f;
         if (!remote) {
@@ -206,7 +173,6 @@ async function scan() {
         const key = `${category}/${rel}`;
         seen.add(key);
         const id = idFor(key);
-        const meta = catalogEntry(catalog, category, rel) || {};
         const item = {
           id,
           category,
@@ -223,19 +189,17 @@ async function scan() {
           tags: meta.tags || [],
         };
         if (remote) item.remote = true; // streamed from the bucket (see server/bucket.js)
-        if (category === 'movies' && meta.film) {
-          // a clip: a scene cut out of a film as its own file. The app shows it among that film's scenes, at "at"
-          // (where it starts in the film), whether or not the film itself is in the library.
-          const filmMeta = catalogEntry(catalog, 'movies', meta.film) || {};
-          item.film = { key: path.basename(meta.film), title: filmMeta.title || prettyTitle(meta.film),
-            year: filmMeta.year || yearFrom(meta.film) || null };
+        if (category === 'movies') {
+          const film = meta.film.trim();
+          const filenameLabel = VIDEO_EXT.has(path.extname(film).toLowerCase());
+          item.film = {
+            title: filenameLabel ? prettyTitle(film) : film,
+            year: meta.year || (filenameLabel ? yearFrom(film) : null) || item.year,
+          };
           item.at = parseTime(meta.at);
           item.star = !!meta.star;
         }
         if (isVideo) {
-          const editScenes = edits[key];
-          item.scenes = normScenes(editScenes || meta.scenes || [], info.duration);
-          item.scenesEdited = !!editScenes;
           item.poster = `/api/poster/${id}`;
         }
         if (isAudio) {
@@ -266,7 +230,6 @@ async function scan() {
     const before = state.items.map(sig).join('|');
     state.items = items;
     state.byId = new Map(items.map((i) => [i.id, i]));
-    state.catalog = catalog;
     state.scannedAt = Date.now();
     const after = items.map(sig).join('|');
     if (before !== after) for (const fn of listeners) fn(items);
@@ -287,30 +250,6 @@ async function ensureFresh() {
 
 function get(id) {
   return state.byId.get(id) || null;
-}
-
-function sceneKey(item) {
-  return `${item.category}/${item.file}`;
-}
-
-function saveScenes(item, scenes) {
-  const edits = readJSONFile(scenesFile(), {});
-  const clean = normScenes(scenes, item.duration).map((s, i) => ({ ...s, id: s.id || `s${i + 1}` }));
-  edits[sceneKey(item)] = clean;
-  writeJSONAtomic(scenesFile(), edits, true);
-  item.scenes = clean;
-  item.scenesEdited = true;
-  return clean;
-}
-
-function resetScenes(item) {
-  const edits = readJSONFile(scenesFile(), {});
-  delete edits[sceneKey(item)];
-  writeJSONAtomic(scenesFile(), edits, true);
-  const meta = catalogEntry(state.catalog || loadCatalog(), item.category, item.file) || {};
-  item.scenes = normScenes(meta.scenes || [], item.duration);
-  item.scenesEdited = false;
-  return item.scenes;
 }
 
 // Speaker sounds (MEDIA_DIR/sounds): LFE.flac plays on the subwoofer, FL.flac, FC.flac... on their own
@@ -340,5 +279,5 @@ function speakerSounds() {
   return out;
 }
 
-module.exports = { scan, ensureFresh, get, all: () => state.items, saveScenes, resetScenes, onChange, loadRoom, loadShowcase, speakerSounds,
+module.exports = { scan, ensureFresh, get, all: () => state.items, onChange, loadRoom, loadShowcase, speakerSounds,
   CATEGORIES, SOUND_DIR };
