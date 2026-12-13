@@ -5,7 +5,7 @@
     { "show": "awakening-showcase", "title": "Sound check", "line": "Awakening" },
     { "trailer": "THX/Classics/Broadway.mp4", "start": 4.8, "onTV": true, "overlap": 4.95, "playDelay": 2.55, "title": "THX: Broadway", "line": "The Audience is Listening · the original Deep Note" },
     { "trailer": "Dolby/Spheres.mp4", "title": "Dolby: Spheres", "line": "The trailer before the film" },
-    { "scene": "Iron Man 2 - Garden Fight (2010).mp4", "title": "Iron Man 2", "line": "Garden fight" },
+    { "scene": "The Dark Knight - Batpod Chase and Truck Flip (2008).mp4", "title": "The Dark Knight", "line": "Batpod chase and truck flip" },
     { "song": "Mannheim_Steamroller_-_A_Fresh_Aire_Christmas_-_10_-_Carol_Of_The_Bells.flac", "start": 0, "end": 52.07, "title": "Carol of the Bells", "line": "Mannheim Steamroller · choreographed by the visualizer" }
   ],
   "finale": { "title": "KW5.1", "line": "A Windsor home theater showcase", "thanks": "Thanks for watching" }
