@@ -11,6 +11,7 @@ import { qualityBadge } from '../core/quality.js';
 export function viz(root, id) {
   const app = ctx.app;
   const m = app.music;
+  const showcase = app.showcase.active;
   if (app.demo) app.stopDemo();
   app.stopExperience();
   if (id && (!m.item || m.item.id !== id)) {
@@ -71,7 +72,8 @@ export function viz(root, id) {
     if (woke) woke = false;
     else m.toggle();
   });
-  showUi();
+  if (showcase) el.classList.add('idle');
+  else showUi();
 
   sections.addEventListener('pointerdown', (e) => {
     const r = sections.getBoundingClientRect();
@@ -133,7 +135,7 @@ export function viz(root, id) {
     } else if (type === 'play' || type === 'playing') playBtn.replaceChildren(icon('pause'));
     else if (type === 'pause') {
       playBtn.replaceChildren(icon('play'));
-      showUi();
+      if (!showcase) showUi();
     } else if (type === 'end') app.router.back();
   }));
   unsubs.push(app.on('analysis', (d) => {

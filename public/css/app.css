@@ -324,9 +324,11 @@ body.np-on .screen.scrim .scroll { padding-bottom: 8rem; }
 .end-card .box { text-align: center; display: flex; flex-direction: column; gap: 1rem; align-items: center; }
 .end-card .box h2 { font-weight: 300; letter-spacing: 0.08em; margin: 0; }
 .spinner { position: absolute; left: 50%; top: 50%; width: 3.2rem; height: 3.2rem; margin: -1.6rem; border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: var(--accent); animation: spin 0.9s linear infinite; display: none; }
+  border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite, spinnerAppear 0.15s 0.5s both; display: none; }
 .spinner.on { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spinnerAppear { from { opacity: 0; } to { opacity: 1; } }
 
 /* ------------------------------------------------------------------ music */
 /* music: one grid of songs (Songs), or one section per album (Albums) */

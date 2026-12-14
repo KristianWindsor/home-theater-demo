@@ -92,7 +92,7 @@ media/
             A video with the same name as a song ("My Girls.opus" + "My Girls.webm") is its music video
   trailers/ Dolby/DTS/THX trailers (video), one folder per brand (trailers/Dolby/Spheres.mp4). Optional poster:
             same name .jpg. Older SD ones go in a Classics folder inside their brand's
-            (trailers/Dolby/Classics/Canyon.mp4): they show only with "Classics (SD)" ticked
+            (trailers/Dolby/Classics/Canyon.mp4). "Classics (SD)" includes them by default
   sounds/   optional speaker clicks for the 3D room, in place of the synthesized ones: one per speaker (FL.flac,
             FR.flac, FC.flac, SL.flac, SR.flac, LFE.flac) or mains.flac for any without its own. Any level: the
             app sets it. Settings → Speaker sounds → Original plays the synthesized ones
@@ -157,7 +157,7 @@ As its heavy marble rises, the groove continues around the listener. The room ho
 rumbling tail toward THX's *Broadway*. The ensemble lands together on a final
 D-major chord at 27.45 seconds, then releases. The groove stays at full level through
 that landing; the ending uses the same instruments. The room stays intact.
-After the 30-second cut and *Broadway* come Dolby's *Spheres*, the Batpod chase and truck flip from *The Dark Knight*,
+After the 30-second cut and *Broadway* come Dolby's *Spheres*, the Boonta Eve podrace from *Star Wars: Episode I – The Phantom Menace*,
 Mannheim Steamroller's *Carol of the Bells* in the visualizer, then a closing card.
 The Sound Check page plays the same 30-second *Awakening*, with a standalone release and a return to the page.
 
@@ -170,8 +170,8 @@ its light. The video stays pinned to the screen throughout, with only its black 
 at the end; the picture never scales independently of the room.
 Before playback, the release and move follow the transition clock. From the scheduled video entrance,
 they follow the trailer's clock, so buffering holds their progress. The player carries
-on with the same video element. The showcase
-chip offers *Next* and *End*.
+on with the same video element. During the showcase, move the pointer, tap, or press a key to reveal
+*Next*, *End*, and the playback controls.
 
 Each step is a show (`"show": id` with `"from"`/`"to"` seconds), a scene file or a cinema demo
 (`"scene"` / `"trailer"` with the filename and optional file-relative `"start"` and `"end"`), or a stretch of a song (`"song"`:

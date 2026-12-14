@@ -11,8 +11,8 @@ import { badges } from './movies.js';
 const BRAND_ORDER = ['dolby', 'dts', 'imax', 'thx']; // other folders follow alphabetically, loose files last
 const isTrailer = (v) => v.category === 'trailers' && v.kind === 'video';
 const isClassic = (v) => v.file.split('/').slice(0, -1).some((d) => d.toLowerCase() === 'classics');
-// unticked whenever the app loads; kept for the visit, so coming back from a classic doesn't hide it
-let classicsOn = false;
+// Include classics on first load and keep the viewer's choice for the rest of the visit.
+let classicsOn = true;
 const shown = (v) => classicsOn || !isClassic(v);
 
 /** The trailers the page shows, grouped by their top folder, in page order: [{ name, items }] ('' = loose files). */

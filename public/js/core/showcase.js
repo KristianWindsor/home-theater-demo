@@ -77,7 +77,7 @@ export class Showcase {
     app.router.onRoute((r) => {
       if (this.active && this.expected && r.path !== this.expected) this.stop(false);
     });
-    for (const ev of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(ev, () => this.active && this._showChip(2600), true);
+    for (const ev of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(ev, () => this._showChip(), true);
   }
 
   get program() {
@@ -163,11 +163,11 @@ export class Showcase {
     if (!overlap) this._teardown(st?.onTV ? st.item : null);
     this.index = i;
     if (!st) return this._finale();
+    this.chip.hidden = true;
     [...this.dots.children].forEach((d, k) => d.classList.toggle('on', k <= i));
     this.capTitle.textContent = st.title || '';
     this.capLine.textContent = st.line || '';
     this.chip.classList.toggle('room-show', st.kind === 'show');
-    if (!overlap) this._showChip(5200);
     if (st.kind === 'show') return this._playShow(st, token);
     if (st.kind === 'song') return this._playSong(st, token);
     if (st.onTV) return this._playOnTV(st, token, overlap);
@@ -327,13 +327,13 @@ export class Showcase {
     this.app.emit('showcase', this.active);
   }
 
-  _showChip(ms) {
+  _showChip() {
     if (!this.active) return;
     this.chip.hidden = false;
     this.chip.classList.add('on');
     clearTimeout(this.chipTimer);
     this.chipTimer = setTimeout(() => {
       if (!this.chip.contains(document.activeElement)) this.chip.classList.remove('on');
-    }, ms);
+    }, 2600);
   }
 }

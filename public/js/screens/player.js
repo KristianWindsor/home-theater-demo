@@ -103,7 +103,10 @@ export function player(root, arg, q) {
   const onEvent = {
     waiting: () => spinner.classList.add('on'),
     playing: () => { spinner.classList.remove('on'); playBtn.replaceChildren(icon('pause')); },
-    pause: () => { playBtn.replaceChildren(icon('play')); showUi(); },
+    pause: () => {
+      playBtn.replaceChildren(icon('play'));
+      if (!showcase && video.paused && !video.ended && !ending) showUi();
+    },
     error: () => {
       spinner.classList.remove('on');
       toast(`Can’t play this file here. ${checkVideo(item).messages[0] || ''}`, 'bad', 9000);
@@ -129,6 +132,8 @@ export function player(root, arg, q) {
 
   async function load(i, start = cueStart) {
     const token = ++generation;
+    const openingFromLibrary = !showcase && token === 1;
+    el.classList.toggle('idle', !openingFromLibrary);
     idx = i;
     item = list[i];
     ending = false;
@@ -160,15 +165,16 @@ export function player(root, arg, q) {
     spinner.classList.add('on');
     try {
       await video.play();
+      if (token === generation && openingFromLibrary) showUi();
     } catch (e) {
       if (token !== generation) return;
       spinner.classList.remove('on');
       if (e.name === 'NotAllowedError') {
         playBtn.replaceChildren(icon('play'));
+        showUi();
         toast('Tap play to start.', 'warn', 6000);
       } else if (e.name !== 'AbortError') console.warn('[player] play()', e);
     }
-    if (token === generation) showUi();
   }
 
   function finishScene() {
